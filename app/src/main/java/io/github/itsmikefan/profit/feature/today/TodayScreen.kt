@@ -6,7 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,8 +27,10 @@ import io.github.itsmikefan.profit.feature.train.PlanViewModel
 import io.github.itsmikefan.profit.feature.train.weekdayName
 
 @Composable
-fun TodayScreen(vm: PlanViewModel) {
+fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val todaySession by vm.todaySession.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val s = state ?: return Loading()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -42,6 +50,20 @@ fun TodayScreen(vm: PlanViewModel) {
         s.rule?.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         s.plan.warmupNote?.let {
             Text(stringResource(R.string.warmup, it), style = MaterialTheme.typography.bodySmall)
+        }
+        val current = todaySession
+        when {
+            current == null -> Button(
+                onClick = { scope.launch { onOpenSession(vm.start(s, day)) } },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.start_workout)) }
+            current.finishedAt == null -> Button(
+                onClick = { onOpenSession(current.id) },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.resume_workout)) }
+            else -> OutlinedButton(onClick = { onOpenSession(current.id) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.workout_done_today))
+            }
         }
         DayCard(day, s.rule, s)
     }

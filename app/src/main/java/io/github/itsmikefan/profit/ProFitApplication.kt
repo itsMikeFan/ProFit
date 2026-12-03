@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.data.ProFitDatabase
 import io.github.itsmikefan.profit.data.SeedLoader
+import io.github.itsmikefan.profit.data.SessionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +14,7 @@ import java.time.LocalDateTime
 /** Holds the app-wide singletons (manual DI; the app is small enough not to need Hilt). */
 class ProFitApplication : Application() {
     val db: ProFitDatabase by lazy { ProFitDatabase.create(this) }
+    val sessions: SessionRepository by lazy { SessionRepository(db) }
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {

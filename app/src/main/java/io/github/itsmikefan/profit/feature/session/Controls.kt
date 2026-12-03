@@ -1,0 +1,125 @@
+package io.github.itsmikefan.profit.feature.session
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.github.itsmikefan.profit.R
+
+/** Big − value + control; tapping the value opens the keypad (never the system keyboard). */
+@Composable
+fun Stepper(
+    text: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    onTapValue: () -> Unit,
+    minusLabel: String,
+    plusLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(onClick = onMinus, modifier = Modifier.size(44.dp)) { Icon(Icons.Filled.Remove, minusLabel) }
+        Box(
+            Modifier.weight(1f).widthIn(min = 44.dp).height(48.dp).clickable(onClick = onTapValue),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+        FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(44.dp)) { Icon(Icons.Filled.Add, plusLabel) }
+    }
+}
+
+/** Compact numeric keypad in a bottom sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KeypadSheet(
+    title: String,
+    initial: String,
+    allowDecimal: Boolean,
+    sameAsLast: String?,
+    onDismiss: () -> Unit,
+    onDone: (String) -> Unit,
+) {
+    var value by remember { mutableStateOf(initial) }
+    var fresh by remember { mutableStateOf(true) }
+    fun type(c: String) {
+        val base = if (fresh) "" else value
+        fresh = false
+        if (c == "." && (!allowDecimal || base.contains('.'))) return
+        if (base.length < 6) value = base + c
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                value.ifEmpty { "0" },
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+            )
+            val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "<"))
+            rows.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { key ->
+                        FilledTonalButton(
+                            onClick = {
+                                if (key == "<") { fresh = false; value = value.dropLast(1) } else type(key)
+                            },
+                            enabled = key != "." || allowDecimal,
+                            modifier = Modifier.weight(1f).height(56.dp),
+                        ) {
+                            if (key == "<") Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.delete))
+                            else Text(key, style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (sameAsLast != null) {
+                    OutlinedButton(onClick = { value = sameAsLast; fresh = false }, modifier = Modifier.weight(1f).height(56.dp)) {
+                        Text(stringResource(R.string.same_as_last))
+                    }
+                }
+                Button(onClick = { onDone(value) }, modifier = Modifier.weight(1f).height(56.dp)) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        }
+    }
+}
