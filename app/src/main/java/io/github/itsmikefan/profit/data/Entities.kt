@@ -2,6 +2,7 @@ package io.github.itsmikefan.profit.data
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
@@ -164,4 +165,205 @@ data class SetEntry(
     val loggedAt: Long = System.currentTimeMillis(),
     val createdAt: Long = loggedAt,
     val updatedAt: Long = loggedAt,
+)
+
+// ---- Photos, food, body and reminders (spec 8). Defined in schema v1 so later milestones need no migration.
+
+@Entity(
+    foreignKeys = [ForeignKey(entity = Exercise::class, parentColumns = ["id"], childColumns = ["exerciseId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("exerciseId")],
+)
+data class ExercisePhoto(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val exerciseId: String,
+    val uri: String,
+    val isPrimary: Boolean,
+    val isUser: Boolean,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+/** A food with macros per 100 g. Liquids too (with optional density for ml). */
+@Entity(indices = [Index("barcode")])
+data class Food(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val brand: String? = null,
+    val kcal100: Double,
+    val protein100: Double,
+    val carbs100: Double,
+    val fat100: Double,
+    val fibre100: Double? = null,
+    val sugar100: Double? = null,
+    val satFat100: Double? = null,
+    val salt100: Double? = null,
+    /** g per ml, for foods logged by volume. */
+    val densityGPerMl: Double? = null,
+    val barcode: String? = null,
+    /** builtin, user, off (Open Food Facts) */
+    val source: String,
+    val isFavourite: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Fts4(contentEntity = Food::class)
+@Entity
+data class FoodFts(val name: String, val brand: String?)
+
+@Entity(
+    foreignKeys = [ForeignKey(entity = Food::class, parentColumns = ["id"], childColumns = ["foodId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("foodId")],
+)
+data class FoodUnit(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val foodId: String,
+    /** "1 egg", "1 tsp" */
+    val label: String,
+    val grams: Double,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity
+data class Recipe(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val servings: Double,
+    /** Weighed finished pot, so portions can be logged by grams. */
+    val cookedWeightG: Double? = null,
+    val cuisine: String? = null,
+    val steps: List<String> = emptyList(),
+    val flavourTips: List<String> = emptyList(),
+    val prepMinutes: Int? = null,
+    val photoUri: String? = null,
+    val notes: String? = null,
+    val source: String = "user",
+    val isFavourite: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+/** Exactly one of [foodId] / [subRecipeId] is set. */
+@Entity(
+    foreignKeys = [
+        ForeignKey(entity = Recipe::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Food::class, parentColumns = ["id"], childColumns = ["foodId"]),
+        ForeignKey(entity = Recipe::class, parentColumns = ["id"], childColumns = ["subRecipeId"]),
+    ],
+    indices = [Index("recipeId"), Index("foodId"), Index("subRecipeId")],
+)
+data class RecipeIngredient(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val recipeId: String,
+    val foodId: String? = null,
+    val subRecipeId: String? = null,
+    val grams: Double,
+    val position: Int,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity
+data class Meal(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val slotHint: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+/** Exactly one of [foodId] / [recipeId] is set. [unit] is "g", "serving" or a FoodUnit label. */
+@Entity(
+    foreignKeys = [
+        ForeignKey(entity = Meal::class, parentColumns = ["id"], childColumns = ["mealId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Food::class, parentColumns = ["id"], childColumns = ["foodId"]),
+        ForeignKey(entity = Recipe::class, parentColumns = ["id"], childColumns = ["recipeId"]),
+    ],
+    indices = [Index("mealId"), Index("foodId"), Index("recipeId")],
+)
+data class MealItem(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val mealId: String,
+    val foodId: String? = null,
+    val recipeId: String? = null,
+    val amount: Double,
+    val unit: String,
+    val position: Int,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+/**
+ * What was eaten. Macros are a snapshot at log time, so editing a food later does not change past days.
+ * Food/recipe links are kept without foreign keys so deleting a food never deletes history.
+ */
+@Entity(indices = [Index("date"), Index("foodId"), Index("recipeId")])
+data class FoodLogEntry(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val date: LocalDate,
+    /** breakfast, lunch, preworkout, dinner, snack */
+    val slot: String,
+    val foodId: String? = null,
+    val recipeId: String? = null,
+    val label: String,
+    val grams: Double? = null,
+    val servings: Double? = null,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    val loggedAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = loggedAt,
+    val updatedAt: Long = loggedAt,
+)
+
+/** History of target changes; the row with the latest effectiveFrom on or before a date applies. */
+@Entity(indices = [Index("effectiveFrom")])
+data class DailyTarget(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val effectiveFrom: LocalDate,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    /** all, training, rest */
+    val dayType: String = "all",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity(indices = [Index(value = ["date"], unique = true)])
+data class BodyWeight(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val date: LocalDate,
+    val kg: Double,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity(indices = [Index("date")])
+data class BodyMeasure(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val date: LocalDate,
+    val waistCm: Double? = null,
+    val photoUri: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity
+data class Reminder(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    /** workout, creatine, weight, food, checkin, custom */
+    val type: String,
+    val title: String,
+    val text: String,
+    /** Minutes after midnight. */
+    val minuteOfDay: Int,
+    /** ISO days of week, 1 = Monday. */
+    val daysOfWeek: List<Int>,
+    val enabled: Boolean,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
 )
