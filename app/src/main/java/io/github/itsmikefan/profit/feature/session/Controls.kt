@@ -1,6 +1,8 @@
 package io.github.itsmikefan.profit.feature.session
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Add
@@ -18,12 +19,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsmikefan.profit.R
 
 /** Big − value + control; tapping the value opens the keypad (never the system keyboard). */
@@ -47,21 +52,30 @@ fun Stepper(
     plusLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(onClick = onMinus, modifier = Modifier.size(44.dp)) { Icon(Icons.Filled.Remove, minusLabel) }
-        Box(
-            Modifier.weight(1f).widthIn(min = 44.dp).height(48.dp).clickable(onClick = onTapValue),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text,
-                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
+    // 40 dp buttons without the 48 dp touch padding, so two steppers fit a phone-width set row;
+    // the number shrinks to fit instead of being cut off ("12" showed as "1", "BW+5" as "BW").
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalIconButton(onClick = onMinus, modifier = Modifier.size(40.dp)) { Icon(Icons.Filled.Remove, minusLabel) }
+            Box(
+                Modifier.weight(1f).height(48.dp).clickable(onClick = onTapValue).padding(horizontal = 2.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val style = MaterialTheme.typography.titleLarge
+                BasicText(
+                    text,
+                    style = style.copy(
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        color = LocalContentColor.current,
+                    ),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+                )
+            }
+            FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(40.dp)) { Icon(Icons.Filled.Add, plusLabel) }
         }
-        FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(44.dp)) { Icon(Icons.Filled.Add, plusLabel) }
     }
 }
 

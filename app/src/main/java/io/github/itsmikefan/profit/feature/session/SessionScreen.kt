@@ -326,7 +326,7 @@ private fun SetRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box {
-            TextButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.width(36.dp)) {
+            TextButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.width(30.dp)) {
                 Text(typeLabel(type, number), fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal)
             }
             DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
@@ -337,7 +337,7 @@ private fun SetRow(
         }
         val kg = Workout.formatKg(values.weightKg)
         Stepper(
-            text = if (bodyweight) "BW+$kg" else kg,
+            text = if (!bodyweight) kg else if (values.weightKg == 0.0) "BW" else "BW+$kg",
             onMinus = { values = values.copy(weightKg = Workout.step(values.weightKg, increment, -1)) },
             onPlus = { values = values.copy(weightKg = Workout.step(values.weightKg, increment, 1)) },
             onTapValue = { keypad = "weight" },
@@ -359,7 +359,7 @@ private fun SetRow(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 if (saved == null) onLog(values, type) else if (dirty) onUpdate(saved, values, type)
             },
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(48.dp),
             colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = Saved, contentColor = Color.White)
             else IconButtonDefaults.filledIconButtonColors(),
         ) { Icon(Icons.Filled.Check, stringResource(R.string.log_set)) }

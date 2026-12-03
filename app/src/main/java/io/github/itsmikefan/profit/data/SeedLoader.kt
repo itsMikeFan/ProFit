@@ -9,28 +9,47 @@ import java.time.LocalDate
 
 /** Loads assets/seed/program.json (built by tools/make_seed.py) into an empty database. */
 object SeedLoader {
+    /**
+     * Brings built-in exercise text and photos up to date with the bundled seed on existing installs.
+     * Only content fields change, so ids, history and user settings like the increment stay as they are.
+     */
+    suspend fun refreshBuiltinExercises(context: Context, db: ProFitDatabase) {
+        val dao = db.training()
+        val seed = exercises(JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() })).associateBy { it.id }
+        val changed = dao.builtinExercises().mapNotNull { old ->
+            val new = seed[old.id] ?: return@mapNotNull null
+            old.copy(
+                primaryMuscles = new.primaryMuscles, secondaryMuscles = new.secondaryMuscles, equipment = new.equipment,
+                instructions = new.instructions, images = new.images, updatedAt = System.currentTimeMillis(),
+            ).takeIf { it.instructions != old.instructions || it.images != old.images || it.primaryMuscles != old.primaryMuscles }
+        }
+        if (changed.isNotEmpty()) dao.updateExercises(changed)
+    }
+
+    private fun exercises(root: JSONObject): List<Exercise> = root.getJSONArray("exercises").objects().map { e ->
+        Exercise(
+            id = builtinId(e.getString("key")),
+            name = e.getString("name"),
+            primaryMuscles = e.getJSONArray("primaryMuscles").strings(),
+            secondaryMuscles = e.getJSONArray("secondaryMuscles").strings(),
+            equipment = e.getString("equipment"),
+            category = e.getString("category"),
+            instructions = e.getJSONArray("instructions").strings(),
+            images = e.getJSONArray("images").strings(),
+            incrementKg = e.getDouble("incrementKg"),
+            isUnilateral = e.getBoolean("isUnilateral"),
+            isBodyweight = e.getBoolean("isBodyweight"),
+            source = "builtin",
+            datasetId = e.optStringOrNull("datasetId"),
+        )
+    }
+
     suspend fun seedIfEmpty(context: Context, db: ProFitDatabase, today: LocalDate) {
         val dao = db.training()
         if (dao.planCount() > 0) return
         val root = JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() })
 
-        val exercises = root.getJSONArray("exercises").objects().map { e ->
-            Exercise(
-                id = builtinId(e.getString("key")),
-                name = e.getString("name"),
-                primaryMuscles = e.getJSONArray("primaryMuscles").strings(),
-                secondaryMuscles = e.getJSONArray("secondaryMuscles").strings(),
-                equipment = e.getString("equipment"),
-                category = e.getString("category"),
-                instructions = e.getJSONArray("instructions").strings(),
-                images = e.getJSONArray("images").strings(),
-                incrementKg = e.getDouble("incrementKg"),
-                isUnilateral = e.getBoolean("isUnilateral"),
-                isBodyweight = e.getBoolean("isBodyweight"),
-                source = "builtin",
-                datasetId = e.optStringOrNull("datasetId"),
-            )
-        }
+        val exercises = exercises(root)
 
         val p = root.getJSONObject("plan")
         val plan = Plan(
