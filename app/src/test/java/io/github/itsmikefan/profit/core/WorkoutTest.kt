@@ -52,4 +52,10 @@ class WorkoutTest {
         assertNull(Workout.parseSeconds("abc"))
         assertEquals("1:05", Workout.formatSeconds(65))
     }
+
+    @Test
+    fun setsPerMuscleCountsSecondaryAsHalf() {
+        val rows = listOf(listOf("chest") to listOf("triceps", "shoulders"), listOf("triceps") to emptyList<String>())
+        assertEquals(mapOf("chest" to 1.0, "triceps" to 1.5, "shoulders" to 0.5), Workout.setsPerMuscle(rows))
+    }
 }

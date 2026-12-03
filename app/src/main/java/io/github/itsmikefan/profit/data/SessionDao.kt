@@ -19,6 +19,13 @@ data class SessionCard(
     @Relation(parentColumn = "plannedExerciseId", entityColumn = "id") val planned: PlannedExercise?,
 )
 
+/** A set with the program week of its session (to skip deload weeks). */
+data class SetWithWeek(@Embedded val set: SetEntry, val weekNumber: Int?, val planId: String?)
+
+data class SessionRow(@Embedded val session: WorkoutSession, val setCount: Int, val dayName: String?)
+
+data class MuscleRow(val primaryMuscles: List<String>, val secondaryMuscles: List<String>)
+
 @Dao
 interface SessionDao {
     @Query("SELECT * FROM WorkoutSession WHERE date = :date ORDER BY sequence DESC LIMIT 1")
@@ -77,4 +84,34 @@ interface SessionDao {
 
     @Query("SELECT MAX(weightKg * (1 + reps / 30.0)) FROM SetEntry WHERE exerciseId = :exerciseId AND date < :before AND type != 'warmup'")
     suspend fun bestE1rmBefore(exerciseId: String, before: LocalDate): Double?
+
+    @Query(
+        """SELECT s.*, ws.weekNumber AS weekNumber, ws.planId AS planId FROM SetEntry s
+           JOIN SessionExercise se ON se.id = s.sessionExerciseId
+           JOIN WorkoutSession ws ON ws.id = se.sessionId
+           WHERE s.exerciseId = :exerciseId AND s.date < :before AND s.type != 'warmup'
+           ORDER BY s.date DESC, s.setIndex"""
+    )
+    suspend fun setsWithWeek(exerciseId: String, before: LocalDate): List<SetWithWeek>
+
+    @Query("SELECT * FROM SetEntry WHERE exerciseId = :exerciseId ORDER BY date DESC, setIndex")
+    fun exerciseHistory(exerciseId: String): Flow<List<SetEntry>>
+
+    @Query(
+        """SELECT ws.*,
+             (SELECT COUNT(*) FROM SetEntry s JOIN SessionExercise se ON se.id = s.sessionExerciseId
+              WHERE se.sessionId = ws.id AND s.type != 'warmup') AS setCount,
+             (SELECT name FROM PlanDay WHERE id = ws.dayId) AS dayName
+           FROM WorkoutSession ws ORDER BY ws.date DESC, ws.sequence DESC"""
+    )
+    fun sessionRows(): Flow<List<SessionRow>>
+
+    @Query("SELECT * FROM Exercise WHERE id IN (SELECT DISTINCT exerciseId FROM SetEntry) ORDER BY name")
+    fun trainedExercises(): Flow<List<Exercise>>
+
+    @Query(
+        """SELECT e.primaryMuscles, e.secondaryMuscles FROM SetEntry s JOIN Exercise e ON e.id = s.exerciseId
+           WHERE s.date BETWEEN :from AND :to AND s.type != 'warmup'"""
+    )
+    fun muscleRows(from: LocalDate, to: LocalDate): Flow<List<MuscleRow>>
 }

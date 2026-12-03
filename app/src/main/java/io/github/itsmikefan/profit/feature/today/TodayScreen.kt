@@ -27,7 +27,7 @@ import io.github.itsmikefan.profit.feature.train.PlanViewModel
 import io.github.itsmikefan.profit.feature.train.weekdayName
 
 @Composable
-fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit) {
+fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val todaySession by vm.todaySession.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -65,6 +65,6 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit) {
                 Text(stringResource(R.string.workout_done_today))
             }
         }
-        DayCard(day, s.rule, s)
+        DayCard(day, s.rule, s, onExercise)
     }
 }
