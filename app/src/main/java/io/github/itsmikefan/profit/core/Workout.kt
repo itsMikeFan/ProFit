@@ -1,0 +1,60 @@
+package io.github.itsmikefan.profit.core
+
+import kotlin.math.max
+import kotlin.math.roundToLong
+
+data class SetValues(val weightKg: Double, val reps: Int)
+
+/** Pure set-logging maths, unit-tested. */
+object Workout {
+    /** Epley estimated one-rep max. */
+    fun e1rm(weightKg: Double, reps: Int): Double = if (reps <= 0) 0.0 else weightKg * (1 + reps / 30.0)
+
+    /**
+     * Pre-fill for an unsaved row: the set just above it in this session, else last time's set at the
+     * same position, else last time's first set, else empty weight and the bottom of the rep range.
+     */
+    fun prefill(index: Int, previousRow: SetValues?, lastTime: List<SetValues>, repMin: Int?): SetValues =
+        previousRow ?: lastTime.getOrNull(index) ?: lastTime.firstOrNull() ?: SetValues(0.0, repMin ?: 8)
+
+    /** One stepper press, never below zero, rounded to 0.01 to avoid float drift. */
+    fun step(value: Double, increment: Double, direction: Int): Double =
+        max(0.0, ((value + direction * increment) * 100).roundToLong() / 100.0)
+
+    /** Working-set volume (kg x reps); warm-ups do not count. */
+    fun volume(sets: List<Pair<String, SetValues>>): Double =
+        sets.filter { it.first != "warmup" }.sumOf { it.second.weightKg * it.second.reps }
+
+    /** "80", "82.5", "1.25". */
+    fun formatKg(kg: Double): String =
+        if (kg % 1.0 == 0.0) kg.toLong().toString() else kg.toBigDecimal().stripTrailingZeros().toPlainString()
+
+    /** "90", "1:30" or "1:30.0" style input to seconds; null when it cannot be read. */
+    fun parseSeconds(text: String): Int? {
+        val t = text.trim()
+        if (t.isEmpty()) return null
+        val parts = t.split(":")
+        return when (parts.size) {
+            1 -> parts[0].toIntOrNull()
+            2 -> {
+                val m = parts[0].toIntOrNull() ?: return null
+                val s = parts[1].toIntOrNull() ?: return null
+                if (s in 0..59) m * 60 + s else null
+            }
+            else -> null
+        }?.takeIf { it >= 0 }
+    }
+
+    /** "1:05" for 65 seconds. */
+    fun formatSeconds(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)
+
+    /** Weekly sets per muscle: a set counts 1 for each primary muscle and 0.5 for each secondary one. */
+    fun setsPerMuscle(rows: List<Pair<List<String>, List<String>>>): Map<String, Double> {
+        val out = mutableMapOf<String, Double>()
+        rows.forEach { (primary, secondary) ->
+            primary.forEach { out[it] = (out[it] ?: 0.0) + 1.0 }
+            secondary.forEach { out[it] = (out[it] ?: 0.0) + 0.5 }
+        }
+        return out
+    }
+}
