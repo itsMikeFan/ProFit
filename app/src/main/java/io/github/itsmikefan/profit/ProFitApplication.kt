@@ -5,6 +5,7 @@ import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.data.ProFitDatabase
 import io.github.itsmikefan.profit.data.SeedLoader
 import io.github.itsmikefan.profit.data.SessionRepository
+import io.github.itsmikefan.profit.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,8 @@ class ProFitApplication : Application() {
             SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now()))
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)
             SeedLoader.seedRecipesIfEmpty(this@ProFitApplication, db)
+            if (db.body().reminderCount() == 0) db.body().insertReminders(Reminders.defaults())
+            Reminders.scheduleAll(this@ProFitApplication)
         }
     }
 }
