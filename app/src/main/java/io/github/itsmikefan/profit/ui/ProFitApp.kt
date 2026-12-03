@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -36,6 +37,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsmikefan.profit.BuildConfig
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.update.UpdateDialog
+import io.github.itsmikefan.profit.update.UpdateSettingsSection
+import io.github.itsmikefan.profit.update.UpdateViewModel
 
 private enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
     Today("today", R.string.tab_today, Icons.Filled.Today),
@@ -53,6 +57,8 @@ fun ProFitApp() {
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val tab = Tab.entries.firstOrNull { it.route == route }
+    val updates: UpdateViewModel = viewModel()
+    UpdateDialog(updates)
 
     Scaffold(
         topBar = {
@@ -91,7 +97,7 @@ fun ProFitApp() {
     ) { padding ->
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.padding(padding)) {
             Tab.entries.forEach { t -> composable(t.route) { Placeholder(stringResource(t.label)) } }
-            composable(SETTINGS) { SettingsScreen() }
+            composable(SETTINGS) { SettingsScreen(updates) }
         }
     }
 }
@@ -104,8 +110,9 @@ private fun Placeholder(title: String) {
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(updates: UpdateViewModel) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
+        UpdateSettingsSection(updates)
     }
 }
