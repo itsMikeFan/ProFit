@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -37,6 +39,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsmikefan.profit.BuildConfig
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.feature.eat.AddFoodScreen
+import io.github.itsmikefan.profit.feature.eat.EatScreen
+import io.github.itsmikefan.profit.feature.eat.EatViewModel
+import io.github.itsmikefan.profit.feature.eat.FoodEditScreen
+import io.github.itsmikefan.profit.feature.eat.FoodsScreen
+import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.session.SessionScreen
@@ -57,6 +65,9 @@ private enum class Tab(val route: String, @StringRes val label: Int, val icon: I
 private const val SETTINGS = "settings"
 private const val SESSION = "session/{id}"
 private const val EXERCISE = "exercise/{id}"
+private const val ADD_FOOD = "eat/add/{slot}"
+private const val FOODS = "foods"
+private const val FOOD = "food/{id}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +78,7 @@ fun ProFitApp() {
     val tab = Tab.entries.firstOrNull { it.route == route }
     val updates: UpdateViewModel = viewModel()
     val plan: PlanViewModel = viewModel()
+    val eat: EatViewModel = viewModel()
     UpdateDialog(updates)
 
     Scaffold(
@@ -75,6 +87,9 @@ fun ProFitApp() {
                 title = { Text(stringResource(tab?.label ?: when (route) {
                     SESSION -> R.string.workout
                     EXERCISE -> R.string.exercise
+                    ADD_FOOD -> R.string.add_food
+                    FOODS -> R.string.foods
+                    FOOD -> R.string.food
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -113,9 +128,16 @@ fun ProFitApp() {
             val openSession: (String) -> Unit = { id -> nav.navigate("session/$id") }
             composable(Tab.Today.route) { TodayScreen(plan, openSession, openExercise) }
             composable(Tab.Train.route) { TrainScreen(plan, openExercise) }
-            composable(Tab.Eat.route) { Placeholder(stringResource(Tab.Eat.label)) }
+            composable(Tab.Eat.route) { EatScreen(eat, onAdd = { slot -> nav.navigate("eat/add/$slot") }, onFoods = { nav.navigate(FOODS) }) }
+            composable(ADD_FOOD) { entry ->
+                AddFoodScreen(eat, entry.arguments?.getString("slot") ?: "snack", onDone = { nav.popBackStack() }, onNewFood = { nav.navigate("food/new") })
+            }
+            composable(FOODS) { FoodsScreen { id -> nav.navigate("food/${id ?: "new"}") } }
+            composable(FOOD) { entry ->
+                FoodEditScreen(entry.arguments?.getString("id")?.takeIf { it != "new" }) { nav.popBackStack() }
+            }
             composable(Tab.Progress.route) { ProgressScreen(openSession, openExercise) }
-            composable(SETTINGS) { SettingsScreen(updates) }
+            composable(SETTINGS) { SettingsScreen(updates, eat) }
             composable(SESSION) { entry ->
                 SessionScreen(entry.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, openExercise)
             }
@@ -125,15 +147,12 @@ fun ProFitApp() {
 }
 
 @Composable
-private fun Placeholder(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("$title · ${stringResource(R.string.coming_soon)}", style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun SettingsScreen(updates: UpdateViewModel) {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TargetsSection(eat)
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
         UpdateSettingsSection(updates)
     }
