@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.feature.body.WeightCard
 import io.github.itsmikefan.profit.feature.train.DayCard
 import io.github.itsmikefan.profit.feature.train.Loading
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
@@ -36,6 +37,7 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        WeightCard()
         val next = s.next
         if (next == null) {
             Text(stringResource(R.string.no_workout_scheduled), style = MaterialTheme.typography.titleMedium)

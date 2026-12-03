@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import io.github.itsmikefan.profit.reminders.Reminders
 import io.github.itsmikefan.profit.ui.ProFitApp
 import io.github.itsmikefan.profit.ui.theme.ProFitTheme
 
@@ -13,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ProFitTheme {
-                ProFitApp()
+                ProFitApp(open = intent.getStringExtra(Reminders.EXTRA_OPEN))
             }
         }
     }

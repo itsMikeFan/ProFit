@@ -21,6 +21,7 @@ abstract class ProFitDatabase : RoomDatabase() {
     abstract fun training(): TrainingDao
     abstract fun sessions(): SessionDao
     abstract fun food(): FoodDao
+    abstract fun body(): BodyDao
 
     companion object {
         // Never use destructive migration: every schema change ships a tested migration.

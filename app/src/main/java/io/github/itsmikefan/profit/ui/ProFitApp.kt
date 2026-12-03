@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.scan.ScanScreen
+import io.github.itsmikefan.profit.feature.settings.RemindersSection
 import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
@@ -79,8 +81,12 @@ private const val RECIPE = "recipe/{id}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProFitApp() {
+fun ProFitApp(open: String? = null) {
     val nav = rememberNavController()
+    // A tapped reminder names the tab to open.
+    LaunchedEffect(open) {
+        Tab.entries.firstOrNull { it.route == open && it != Tab.Today }?.let { nav.navigate(it.route) }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val tab = Tab.entries.firstOrNull { it.route == route }
@@ -169,7 +175,7 @@ fun ProFitApp() {
                     onSaved = { if (fromAddFood) eat.justSaved.value = it },
                 ) { nav.popBackStack() }
             }
-            composable(Tab.Progress.route) { ProgressScreen(openSession, openExercise) }
+            composable(Tab.Progress.route) { ProgressScreen(plan, eat, openSession, openExercise) }
             composable(SETTINGS) { SettingsScreen(updates, eat) }
             composable(SESSION) { entry ->
                 SessionScreen(entry.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, openExercise)
@@ -187,6 +193,7 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
     ) {
         TargetsSection(eat)
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
+        RemindersSection()
         UpdateSettingsSection(updates)
         Text(stringResource(R.string.credits), style = MaterialTheme.typography.bodySmall)
     }

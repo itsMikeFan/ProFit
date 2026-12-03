@@ -28,6 +28,9 @@ import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.core.Workout
+import io.github.itsmikefan.profit.feature.body.WeightProgress
+import io.github.itsmikefan.profit.feature.eat.EatViewModel
+import io.github.itsmikefan.profit.feature.train.PlanViewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -38,16 +41,18 @@ private const val SET_TARGET_MIN = 12
 private const val SET_TARGET_MAX = 16
 
 @Composable
-fun ProgressScreen(onSession: (String) -> Unit, onExercise: (String) -> Unit) {
+fun ProgressScreen(plan: PlanViewModel, eat: EatViewModel, onSession: (String) -> Unit, onExercise: (String) -> Unit) {
     val db = (LocalContext.current.applicationContext as ProFitApplication).db
     val monday = remember { Program.weekStart(Program.gymDate(LocalDateTime.now())) }
     val muscles by remember { db.sessions().muscleRows(monday, monday.plusDays(6)) }.collectAsStateWithLifecycle(emptyList())
     val sessions by remember { db.sessions().sessionRows() }.collectAsStateWithLifecycle(emptyList())
     val trained by remember { db.sessions().trainedExercises() }.collectAsStateWithLifecycle(emptyList())
+    val planState by plan.state.collectAsStateWithLifecycle()
     val perMuscle = Workout.setsPerMuscle(muscles.map { it.primaryMuscles to it.secondaryMuscles })
         .toList().sortedByDescending { it.second }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { WeightProgress(planState?.plan?.startDate, eat) }
         item { Text(stringResource(R.string.sets_per_muscle), style = MaterialTheme.typography.titleMedium) }
         if (perMuscle.isEmpty()) item { Text(stringResource(R.string.no_sets_this_week), style = MaterialTheme.typography.bodyMedium) }
         items(perMuscle, key = { it.first }) { (muscle, sets) ->
