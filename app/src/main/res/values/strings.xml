@@ -196,4 +196,15 @@
     <string name="allow_notifications">Allow notifications</string>
     <string name="allow_exact_alarms">Allow exact reminder times</string>
     <string name="day_today">%1$s today</string>
+    <string name="backup">Backup</string>
+    <string name="backup_hint">Everything (workouts, foods, recipes, log, weight, reminders) in one file. Save it anywhere, including Google Drive. Android\'s own backup also keeps a copy.</string>
+    <string name="export_data">Export</string>
+    <string name="import_data">Import</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_imported">Backup imported.</string>
+    <string name="backup_failed">Backup failed: %1$s</string>
+    <string name="import_contains">This backup contains:</string>
+    <string name="import_modes">Merge keeps your data and adds or updates rows from the file. Replace deletes everything here first.</string>
+    <string name="import_merge">Merge</string>
+    <string name="import_replace">Replace all</string>
 </resources>

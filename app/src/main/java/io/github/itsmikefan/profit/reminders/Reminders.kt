@@ -29,12 +29,13 @@ object Reminders {
 
     private val everyDay = (1..7).toList()
 
+    /** Stable ids, so merging a backup into a fresh install doesn't duplicate them. */
     fun defaults() = listOf(
-        Reminder(type = "workout", title = "Workout", text = "", minuteOfDay = 17 * 60, daysOfWeek = listOf(1, 2, 4, 5), enabled = true),
-        Reminder(type = "creatine", title = "Creatine", text = "Creatine 5 g", minuteOfDay = 8 * 60, daysOfWeek = everyDay, enabled = false),
-        Reminder(type = "weight", title = "Log weight", text = "Weigh in before breakfast", minuteOfDay = 8 * 60, daysOfWeek = everyDay, enabled = true),
-        Reminder(type = "food", title = "Log food", text = "Under half your calories are logged today", minuteOfDay = 21 * 60, daysOfWeek = everyDay, enabled = false),
-        Reminder(type = "checkin", title = "Weekly check-in", text = "See how your weight moved this week", minuteOfDay = 9 * 60, daysOfWeek = listOf(1), enabled = true),
+        Reminder(id = "reminder-workout", type = "workout", title = "Workout", text = "", minuteOfDay = 17 * 60, daysOfWeek = listOf(1, 2, 4, 5), enabled = true),
+        Reminder(id = "reminder-creatine", type = "creatine", title = "Creatine", text = "Creatine 5 g", minuteOfDay = 8 * 60, daysOfWeek = everyDay, enabled = false),
+        Reminder(id = "reminder-weight", type = "weight", title = "Log weight", text = "Weigh in before breakfast", minuteOfDay = 8 * 60, daysOfWeek = everyDay, enabled = true),
+        Reminder(id = "reminder-food", type = "food", title = "Log food", text = "Under half your calories are logged today", minuteOfDay = 21 * 60, daysOfWeek = everyDay, enabled = false),
+        Reminder(id = "reminder-checkin", type = "checkin", title = "Weekly check-in", text = "See how your weight moved this week", minuteOfDay = 9 * 60, daysOfWeek = listOf(1), enabled = true),
     )
 
     fun canPost(context: Context) = Build.VERSION.SDK_INT < 33 ||
