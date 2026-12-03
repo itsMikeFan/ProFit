@@ -89,6 +89,44 @@ object SeedLoader {
         }
     }
 
+    /** Starter foods and the default daily target (assets/seed/foods.json). */
+    suspend fun seedFoodIfEmpty(context: Context, db: ProFitDatabase) {
+        val dao = db.food()
+        if (dao.foodCount() > 0 || dao.targetCount() > 0) return
+        val root = JSONObject(context.assets.open("seed/foods.json").bufferedReader().use { it.readText() })
+        val foods = mutableListOf<Food>()
+        val units = mutableListOf<FoodUnit>()
+        root.getJSONArray("foods").objects().forEach { f ->
+            val id = builtinId(f.getString("key"))
+            foods += Food(
+                id = id,
+                name = f.getString("name"),
+                kcal100 = f.getDouble("kcal"),
+                protein100 = f.getDouble("protein"),
+                carbs100 = f.getDouble("carbs"),
+                fat100 = f.getDouble("fat"),
+                source = "builtin",
+            )
+            f.getJSONArray("units").objects().forEachIndexed { i, u ->
+                units += FoodUnit(id = "$id:unit$i", foodId = id, label = u.getString("label"), grams = u.getDouble("grams"))
+            }
+        }
+        val t = root.getJSONObject("target")
+        db.withTransaction {
+            dao.insertFoods(foods)
+            dao.insertUnits(units)
+            dao.insertTarget(
+                DailyTarget(
+                    effectiveFrom = LocalDate.of(2000, 1, 1),
+                    kcal = t.getDouble("kcal"),
+                    protein = t.getDouble("protein"),
+                    carbs = t.getDouble("carbs"),
+                    fat = t.getDouble("fat"),
+                )
+            )
+        }
+    }
+
     private fun builtinId(key: String) = "builtin:$key"
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
     private fun JSONArray.strings() = List(length()) { getString(it) }

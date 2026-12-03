@@ -19,6 +19,9 @@ class ProFitApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        appScope.launch { SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now())) }
+        appScope.launch {
+            SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now()))
+            SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)
+        }
     }
 }

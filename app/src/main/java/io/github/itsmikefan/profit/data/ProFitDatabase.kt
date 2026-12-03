@@ -20,6 +20,7 @@ import androidx.room.TypeConverters
 abstract class ProFitDatabase : RoomDatabase() {
     abstract fun training(): TrainingDao
     abstract fun sessions(): SessionDao
+    abstract fun food(): FoodDao
 
     companion object {
         // Never use destructive migration: every schema change ships a tested migration.
