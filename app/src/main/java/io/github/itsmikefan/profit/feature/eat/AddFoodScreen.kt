@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +35,7 @@ import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.Nutrition
 import io.github.itsmikefan.profit.data.Food
 import io.github.itsmikefan.profit.data.FoodWithUnits
+import io.github.itsmikefan.profit.data.Recipe
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -46,6 +47,9 @@ fun AddFoodScreen(vm: EatViewModel, slot: String, onDone: () -> Unit, onNewFood:
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<FoodWithUnits?>(null) }
     var quick by remember { mutableStateOf(false) }
+    var pickedRecipe by remember { mutableStateOf<Recipe?>(null) }
+    val book by vm.book.collectAsStateWithLifecycle()
+    val meals by vm.meals.collectAsStateWithLifecycle()
     val recent by remember { dao.recent() }.collectAsStateWithLifecycle(emptyList())
     val favourites by remember { dao.favourites() }.collectAsStateWithLifecycle(emptyList())
     val all by remember { dao.foods() }.collectAsStateWithLifecycle(emptyList())
@@ -68,8 +72,8 @@ fun AddFoodScreen(vm: EatViewModel, slot: String, onDone: () -> Unit, onNewFood:
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
         if (query.isBlank()) {
-            PrimaryTabRow(selectedTabIndex = tab) {
-                listOf(R.string.recent, R.string.favourites, R.string.all_foods).forEachIndexed { i, label ->
+            PrimaryScrollableTabRow(selectedTabIndex = tab) {
+                listOf(R.string.recent, R.string.favourites, R.string.all_foods, R.string.recipes, R.string.meals).forEachIndexed { i, label ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label)) })
                 }
             }
@@ -78,9 +82,38 @@ fun AddFoodScreen(vm: EatViewModel, slot: String, onDone: () -> Unit, onNewFood:
             query.isNotBlank() -> results
             tab == 0 -> recent
             tab == 1 -> favourites
-            else -> all
+            tab == 2 -> all
+            else -> emptyList()
+        }
+        val needle = query.trim().lowercase()
+        val recipes = when {
+            query.isNotBlank() -> book.recipes.filter { it.name.lowercase().contains(needle) }
+            tab == 3 -> book.recipes
+            else -> emptyList()
+        }
+        val mealList = when {
+            query.isNotBlank() -> meals.filter { it.meal.name.lowercase().contains(needle) }
+            tab == 4 -> meals
+            else -> emptyList()
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
+            items(recipes, key = { "r" + it.id }) { r ->
+                Column(Modifier.fillMaxWidth().clickable { pickedRecipe = r }.padding(vertical = 10.dp)) {
+                    Text(stringResource(R.string.recipe_prefix, r.name), style = MaterialTheme.typography.bodyLarge)
+                    book.totals[r.id]?.let { RecipeLine(it) }
+                }
+                HorizontalDivider()
+            }
+            items(mealList, key = { "m" + it.meal.id }) { m ->
+                Row(Modifier.fillMaxWidth().clickable { vm.logMeal(m, slot); onDone() }.padding(vertical = 10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.meal_prefix, m.meal.name), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.items_count, m.items.size), style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { vm.deleteMeal(m.meal) }) { Text(stringResource(R.string.delete)) }
+                }
+                HorizontalDivider()
+            }
             items(list, key = { it.id }) { food ->
                 FoodRow(food) { scope.launch { picked = dao.foodWithUnits(food.id) } }
                 HorizontalDivider()
@@ -97,6 +130,15 @@ fun AddFoodScreen(vm: EatViewModel, slot: String, onDone: () -> Unit, onNewFood:
             vm.add(f.food, grams, slot)
             picked = null
             onDone()
+        }
+    }
+    pickedRecipe?.let { r ->
+        book.totals[r.id]?.let { t ->
+            RecipeAmountDialog(r, t, onDismiss = { pickedRecipe = null }) { servings, grams ->
+                vm.addRecipe(r, servings, grams, slot)
+                pickedRecipe = null
+                onDone()
+            }
         }
     }
     if (quick) {

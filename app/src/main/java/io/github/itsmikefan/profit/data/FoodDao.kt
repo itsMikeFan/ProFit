@@ -16,6 +16,11 @@ data class FoodWithUnits(
     @Relation(parentColumn = "id", entityColumn = "foodId") val units: List<FoodUnit>,
 )
 
+data class MealWithItems(
+    @Embedded val meal: Meal,
+    @Relation(parentColumn = "id", entityColumn = "mealId") val items: List<MealItem>,
+)
+
 @Dao
 interface FoodDao {
     @Query("SELECT COUNT(*) FROM Food")
@@ -84,4 +89,58 @@ interface FoodDao {
 
     @Insert
     suspend fun insertTarget(target: DailyTarget)
+
+    // ---- Recipes and meals
+
+    @Query("SELECT COUNT(*) FROM Recipe")
+    suspend fun recipeCount(): Int
+
+    @Query("SELECT * FROM Recipe ORDER BY name")
+    fun recipes(): Flow<List<Recipe>>
+
+    @Query("SELECT * FROM RecipeIngredient ORDER BY recipeId, position")
+    fun allIngredients(): Flow<List<RecipeIngredient>>
+
+    @Query("SELECT * FROM Recipe WHERE id = :id")
+    suspend fun recipe(id: String): Recipe?
+
+    @Query("SELECT * FROM RecipeIngredient WHERE recipeId = :recipeId ORDER BY position")
+    suspend fun ingredients(recipeId: String): List<RecipeIngredient>
+
+    @Upsert
+    suspend fun upsertRecipe(recipe: Recipe)
+
+    @Delete
+    suspend fun deleteRecipe(recipe: Recipe)
+
+    @Query("DELETE FROM RecipeIngredient WHERE recipeId = :recipeId")
+    suspend fun deleteIngredients(recipeId: String)
+
+    @Insert
+    suspend fun insertIngredients(items: List<RecipeIngredient>)
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertFoodsIfMissing(items: List<Food>)
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertUnitsIfMissing(items: List<FoodUnit>)
+
+    @Insert
+    suspend fun insertRecipes(items: List<Recipe>)
+
+    @androidx.room.Transaction
+    @Query("SELECT * FROM Meal ORDER BY name")
+    fun meals(): Flow<List<MealWithItems>>
+
+    @Insert
+    suspend fun insertMeal(meal: Meal)
+
+    @Insert
+    suspend fun insertMealItems(items: List<MealItem>)
+
+    @Delete
+    suspend fun deleteMeal(meal: Meal)
+
+    @Query("SELECT * FROM Food WHERE id IN (:ids)")
+    suspend fun foodsByIds(ids: List<String>): List<Food>
 }

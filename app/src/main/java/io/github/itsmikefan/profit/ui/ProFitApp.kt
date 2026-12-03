@@ -44,6 +44,8 @@ import io.github.itsmikefan.profit.feature.eat.EatScreen
 import io.github.itsmikefan.profit.feature.eat.EatViewModel
 import io.github.itsmikefan.profit.feature.eat.FoodEditScreen
 import io.github.itsmikefan.profit.feature.eat.FoodsScreen
+import io.github.itsmikefan.profit.feature.eat.RecipeEditScreen
+import io.github.itsmikefan.profit.feature.eat.RecipesScreen
 import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
@@ -68,6 +70,8 @@ private const val EXERCISE = "exercise/{id}"
 private const val ADD_FOOD = "eat/add/{slot}"
 private const val FOODS = "foods"
 private const val FOOD = "food/{id}"
+private const val RECIPES = "recipes"
+private const val RECIPE = "recipe/{id}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +94,8 @@ fun ProFitApp() {
                     ADD_FOOD -> R.string.add_food
                     FOODS -> R.string.foods
                     FOOD -> R.string.food
+                    RECIPES -> R.string.recipes
+                    RECIPE -> R.string.recipe
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -128,7 +134,11 @@ fun ProFitApp() {
             val openSession: (String) -> Unit = { id -> nav.navigate("session/$id") }
             composable(Tab.Today.route) { TodayScreen(plan, openSession, openExercise) }
             composable(Tab.Train.route) { TrainScreen(plan, openExercise) }
-            composable(Tab.Eat.route) { EatScreen(eat, onAdd = { slot -> nav.navigate("eat/add/$slot") }, onFoods = { nav.navigate(FOODS) }) }
+            composable(Tab.Eat.route) { EatScreen(eat, onAdd = { slot -> nav.navigate("eat/add/$slot") }, onFoods = { nav.navigate(FOODS) }, onRecipes = { nav.navigate(RECIPES) }) }
+            composable(RECIPES) { RecipesScreen(eat) { id -> nav.navigate("recipe/${id ?: "new"}") } }
+            composable(RECIPE) { entry ->
+                RecipeEditScreen(eat, entry.arguments?.getString("id")?.takeIf { it != "new" }) { nav.popBackStack() }
+            }
             composable(ADD_FOOD) { entry ->
                 AddFoodScreen(eat, entry.arguments?.getString("slot") ?: "snack", onDone = { nav.popBackStack() }, onNewFood = { nav.navigate("food/new") })
             }

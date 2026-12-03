@@ -979,6 +979,94 @@
      "grams": 505
     }
    ]
+  },
+  {
+   "key": "food_passata",
+   "name": "Passata",
+   "kcal": 29,
+   "protein": 1.3,
+   "carbs": 5,
+   "fat": 0.2,
+   "units": []
+  },
+  {
+   "key": "food_mixed_berries",
+   "name": "Mixed berries",
+   "kcal": 45,
+   "protein": 1,
+   "carbs": 10,
+   "fat": 0.3,
+   "units": []
+  },
+  {
+   "key": "food_pita_bread",
+   "name": "Pita bread",
+   "kcal": 275,
+   "protein": 9.1,
+   "carbs": 55.7,
+   "fat": 1.2,
+   "units": [
+    {
+     "label": "1 pita",
+     "grams": 60
+    }
+   ]
+  },
+  {
+   "key": "food_burger_bun",
+   "name": "Burger bun",
+   "kcal": 279,
+   "protein": 9.5,
+   "carbs": 49.5,
+   "fat": 4.3,
+   "units": [
+    {
+     "label": "1 bun",
+     "grams": 52
+    }
+   ]
+  },
+  {
+   "key": "food_peri_peri_sauce",
+   "name": "Peri-peri sauce",
+   "kcal": 110,
+   "protein": 1,
+   "carbs": 12,
+   "fat": 6,
+   "units": [
+    {
+     "label": "1 tbsp",
+     "grams": 15
+    }
+   ]
+  },
+  {
+   "key": "food_mustard",
+   "name": "Mustard",
+   "kcal": 66,
+   "protein": 4,
+   "carbs": 5.8,
+   "fat": 3.3,
+   "units": [
+    {
+     "label": "1 tsp",
+     "grams": 5
+    }
+   ]
+  },
+  {
+   "key": "food_lemon_juice",
+   "name": "Lemon juice",
+   "kcal": 22,
+   "protein": 0.4,
+   "carbs": 6.9,
+   "fat": 0.2,
+   "units": [
+    {
+     "label": "juice of 1/2 lemon",
+     "grams": 20
+    }
+   ]
   }
  ],
  "target": {
@@ -986,5 +1074,503 @@
   "protein": 145,
   "carbs": 440,
   "fat": 85
- }
+ },
+ "recipes": [
+  {
+   "key": "recipe_cinnamon_banana_oats_chilli_scrambled_eggs",
+   "name": "Cinnamon banana oats + chilli scrambled eggs",
+   "cuisine": "Breakfast",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_oats_rolled_dry",
+     "grams": 100
+    },
+    {
+     "food": "food_whole_milk",
+     "grams": 309
+    },
+    {
+     "food": "food_banana",
+     "grams": 118
+    },
+    {
+     "food": "food_eggs_whole",
+     "grams": 100
+    },
+    {
+     "food": "food_cinnamon",
+     "grams": 2.6
+    },
+    {
+     "food": "food_hot_sauce",
+     "grams": 5
+    }
+   ],
+   "steps": [
+    "Cook the oats with the milk, 1 tsp cinnamon, a drop of vanilla and a pinch of salt.",
+    "Top with sliced banana.",
+    "Scramble the eggs with chilli flakes, chives and black pepper; finish with a dash of hot sauce."
+   ],
+   "tips": [
+    "Pinch of salt in the oats",
+    "Chilli flakes, chives and hot sauce on the eggs"
+   ]
+  },
+  {
+   "key": "recipe_chicken_shawarma_rice_bowl",
+   "name": "Chicken shawarma rice bowl",
+   "cuisine": "Middle Eastern",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_chicken_breast_cooked",
+     "grams": 100
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_cucumber",
+     "grams": 80
+    },
+    {
+     "food": "food_tomato",
+     "grams": 80
+    },
+    {
+     "food": "food_onion",
+     "grams": 30
+    },
+    {
+     "food": "food_olive_oil",
+     "grams": 10
+    },
+    {
+     "food": "food_greek_yogurt_0",
+     "grams": 80
+    },
+    {
+     "food": "food_garlic",
+     "grams": 3
+    },
+    {
+     "food": "food_lemon_juice",
+     "grams": 20
+    }
+   ],
+   "steps": [
+    "Marinate the chicken 30 min to overnight in 30 g Greek yogurt, 1 grated garlic clove, juice of half a lemon, 1 tsp cumin, 1 tsp smoked paprika, 1/2 tsp turmeric, a pinch of cinnamon and salt.",
+    "Sear in a very hot pan.",
+    "Garlic sauce: 50 g Greek yogurt, grated garlic, lemon, mint, salt.",
+    "Dress the cucumber, tomato and red onion with the olive oil and lemon; serve over the rice."
+   ],
+   "tips": [
+    "Very hot pan for a crust",
+    "Lemon at the end"
+   ]
+  },
+  {
+   "key": "recipe_pre_training_bagel",
+   "name": "Pre-training bagel",
+   "cuisine": "Snack",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_bagel_plain",
+     "grams": 95
+    },
+    {
+     "food": "food_peanut_butter",
+     "grams": 20
+    },
+    {
+     "food": "food_honey",
+     "grams": 20
+    }
+   ],
+   "steps": [
+    "Toast the bagel, spread the peanut butter and drizzle the honey."
+   ],
+   "tips": [
+    "A pinch of sea salt on the peanut butter and honey"
+   ]
+  },
+  {
+   "key": "recipe_spicy_smoky_beef_ragu",
+   "name": "Spicy smoky beef ragu",
+   "cuisine": "Italian",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_pasta_dry",
+     "grams": 100
+    },
+    {
+     "food": "food_beef_mince_5_fat_raw",
+     "grams": 120
+    },
+    {
+     "food": "food_passata",
+     "grams": 150
+    },
+    {
+     "food": "food_onion",
+     "grams": 50
+    },
+    {
+     "food": "food_garlic",
+     "grams": 6
+    },
+    {
+     "food": "food_parmesan",
+     "grams": 15
+    }
+   ],
+   "steps": [
+    "Brown the beef hard: leave it 3 minutes without stirring so it crusts.",
+    "Add onion, garlic, 1 tsp smoked paprika, 1 tsp oregano and chilli flakes; then the passata and simmer 10 minutes.",
+    "Cook the pasta.",
+    "Finish with a splash of balsamic or Worcestershire sauce, salt, fresh basil and the parmesan."
+   ],
+   "tips": [
+    "Splash of balsamic or Worcestershire at the end"
+   ]
+  },
+  {
+   "key": "recipe_berry_granola_bowl",
+   "name": "Berry granola bowl",
+   "cuisine": "Snack",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_granola",
+     "grams": 50
+    },
+    {
+     "food": "food_whole_milk",
+     "grams": 206
+    },
+    {
+     "food": "food_mixed_berries",
+     "grams": 100
+    }
+   ],
+   "steps": [
+    "Pour the milk over the granola and top with the berries."
+   ],
+   "tips": [
+    "Add cinnamon",
+    "Frozen berries thawed in the microwave make a quick sauce"
+   ]
+  },
+  {
+   "key": "recipe_peri_peri_chicken",
+   "name": "Peri-peri chicken",
+   "cuisine": "Portuguese",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_chicken_breast_raw",
+     "grams": 150
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_olive_oil",
+     "grams": 4.5
+    },
+    {
+     "food": "food_peri_peri_sauce",
+     "grams": 15
+    }
+   ],
+   "steps": [
+    "Rub the chicken with paprika, garlic, chilli, oregano, lemon and 1 tsp oil.",
+    "Grill or pan-sear until 74°C inside; rest 5 minutes.",
+    "Serve with rice (or oven potato wedges) and peri-peri sauce."
+   ],
+   "tips": [
+    "Salt properly: about 1.5 g per 150 g raw meat"
+   ]
+  },
+  {
+   "key": "recipe_honey_soy_garlic_chicken",
+   "name": "Honey-soy-garlic chicken",
+   "cuisine": "Asian",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_chicken_breast_raw",
+     "grams": 150
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_broccoli",
+     "grams": 100
+    },
+    {
+     "food": "food_soy_sauce",
+     "grams": 16
+    },
+    {
+     "food": "food_honey",
+     "grams": 7
+    },
+    {
+     "food": "food_garlic",
+     "grams": 3
+    }
+   ],
+   "steps": [
+    "Marinate the chicken in 1 tbsp soy sauce, 1 tsp honey, garlic and ginger.",
+    "Sear in a hot pan; steam the broccoli.",
+    "Serve on jasmine rice with sesame seeds, spring onion and sriracha."
+   ],
+   "tips": [
+    "Sriracha and spring onion on top"
+   ]
+  },
+  {
+   "key": "recipe_chicken_tikka",
+   "name": "Chicken tikka",
+   "cuisine": "Indian",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_chicken_breast_raw",
+     "grams": 150
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_greek_yogurt_0",
+     "grams": 80
+    },
+    {
+     "food": "food_cucumber",
+     "grams": 50
+    },
+    {
+     "food": "food_lemon_juice",
+     "grams": 10
+    },
+    {
+     "food": "food_garlic",
+     "grams": 3
+    }
+   ],
+   "steps": [
+    "Marinate the chicken in 30 g Greek yogurt, garam masala, cumin, chilli, garlic, ginger and lemon.",
+    "Grill or roast until charred at the edges.",
+    "Raita: 50 g yogurt, grated cucumber, mint, salt. Serve with basmati rice."
+   ],
+   "tips": [
+    "Char the edges for flavour"
+   ]
+  },
+  {
+   "key": "recipe_beef_burrito_bowl",
+   "name": "Beef burrito bowl",
+   "cuisine": "Mexican",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_beef_mince_5_fat_raw",
+     "grams": 130
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_black_beans_cooked",
+     "grams": 80
+    },
+    {
+     "food": "food_salsa",
+     "grams": 32
+    },
+    {
+     "food": "food_cheddar",
+     "grams": 15
+    },
+    {
+     "food": "food_hot_sauce",
+     "grams": 5
+    }
+   ],
+   "steps": [
+    "Brown the beef with chilli powder, cumin, smoked paprika and garlic.",
+    "Squeeze lime over at the end.",
+    "Build the bowl: rice, beans, beef, salsa, hot sauce and cheese."
+   ],
+   "tips": [
+    "Lime at the end"
+   ]
+  },
+  {
+   "key": "recipe_korean_gochujang_beef",
+   "name": "Korean gochujang beef",
+   "cuisine": "Korean",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_beef_mince_5_fat_raw",
+     "grams": 130
+    },
+    {
+     "food": "food_white_rice_cooked",
+     "grams": 350
+    },
+    {
+     "food": "food_gochujang",
+     "grams": 20
+    },
+    {
+     "food": "food_soy_sauce",
+     "grams": 8
+    },
+    {
+     "food": "food_garlic",
+     "grams": 3
+    },
+    {
+     "food": "food_cucumber",
+     "grams": 60
+    }
+   ],
+   "steps": [
+    "Brown the beef; add 1 tbsp gochujang, soy sauce, garlic, ginger and a few drops of sesame oil.",
+    "Serve on rice with cucumber, kimchi and spring onion."
+   ],
+   "tips": [
+    "Kimchi on the side"
+   ]
+  },
+  {
+   "key": "recipe_greek_chicken_souvlaki",
+   "name": "Greek chicken souvlaki",
+   "cuisine": "Greek",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_chicken_breast_raw",
+     "grams": 150
+    },
+    {
+     "food": "food_pita_bread",
+     "grams": 60
+    },
+    {
+     "food": "food_potatoes_raw",
+     "grams": 200
+    },
+    {
+     "food": "food_olive_oil",
+     "grams": 4.5
+    },
+    {
+     "food": "food_tzatziki",
+     "grams": 50
+    },
+    {
+     "food": "food_tomato",
+     "grams": 60
+    },
+    {
+     "food": "food_onion",
+     "grams": 20
+    }
+   ],
+   "steps": [
+    "Marinate the chicken in lemon, oregano, garlic and 1 tsp olive oil; skewer and grill.",
+    "Roast or boil the potatoes.",
+    "Serve in pita with tzatziki, tomato and red onion."
+   ],
+   "tips": [
+    "Lemon and oregano"
+   ]
+  },
+  {
+   "key": "recipe_cajun_turkey_burger",
+   "name": "Cajun turkey burger",
+   "cuisine": "American",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_turkey_mince_7_fat_raw",
+     "grams": 130
+    },
+    {
+     "food": "food_burger_bun",
+     "grams": 52
+    },
+    {
+     "food": "food_potatoes_raw",
+     "grams": 250
+    },
+    {
+     "food": "food_onion",
+     "grams": 20
+    },
+    {
+     "food": "food_mustard",
+     "grams": 10
+    }
+   ],
+   "steps": [
+    "Mix the turkey with Cajun seasoning, garlic and onion; shape a patty and cook through.",
+    "Oven potato wedges with paprika and salt.",
+    "Serve in the bun with mustard, pickles and hot sauce."
+   ],
+   "tips": [
+    "Pickles and hot sauce"
+   ]
+  },
+  {
+   "key": "recipe_lemon_garlic_salmon",
+   "name": "Lemon-garlic salmon",
+   "cuisine": "Mediterranean",
+   "servings": 1,
+   "ingredients": [
+    {
+     "food": "food_salmon_raw",
+     "grams": 125
+    },
+    {
+     "food": "food_potatoes_raw",
+     "grams": 350
+    },
+    {
+     "food": "food_tzatziki",
+     "grams": 50
+    },
+    {
+     "food": "food_lemon_juice",
+     "grams": 10
+    },
+    {
+     "food": "food_garlic",
+     "grams": 3
+    }
+   ],
+   "steps": [
+    "Season the salmon with lemon, garlic, dill and black pepper; bake or pan-sear.",
+    "Boil or roast the potatoes.",
+    "Serve with tzatziki."
+   ],
+   "tips": [
+    "Dill and lemon"
+   ]
+  }
+ ]
 }

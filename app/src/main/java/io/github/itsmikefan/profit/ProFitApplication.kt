@@ -22,6 +22,7 @@ class ProFitApplication : Application() {
         appScope.launch {
             SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now()))
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)
+            SeedLoader.seedRecipesIfEmpty(this@ProFitApplication, db)
         }
     }
 }

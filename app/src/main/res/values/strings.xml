@@ -140,4 +140,24 @@
     <string name="food">Food</string>
     <string name="daily_targets">Daily targets</string>
     <string name="targets_saved">Targets saved from today.</string>
+    <string name="recipes">Recipes</string>
+    <string name="recipe">Recipe</string>
+    <string name="meals">Meals</string>
+    <string name="new_recipe">New recipe</string>
+    <string name="per_serving">Per serving: %1$s kcal · P %2$s · C %3$s · F %4$s</string>
+    <string name="servings">Servings</string>
+    <string name="servings_value">%1$s serving(s)</string>
+    <string name="cooked_weight_g">Cooked weight g</string>
+    <string name="cuisine">Cuisine</string>
+    <string name="prep_minutes">Prep min</string>
+    <string name="recipe_total">Whole recipe: %1$s kcal · %2$s g</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="add_ingredient">+ Ingredient</string>
+    <string name="steps_one_per_line">Steps (one per line)</string>
+    <string name="flavour_tips">Flavour tips (one per line)</string>
+    <string name="recipe_in_use">This recipe is used in another recipe or a saved meal, so it cannot be deleted.</string>
+    <string name="recipe_prefix">Recipe: %1$s</string>
+    <string name="meal_prefix">Meal: %1$s</string>
+    <string name="items_count">%1$d items</string>
+    <string name="save_as_meal">Save as meal</string>
 </resources>

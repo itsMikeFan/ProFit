@@ -69,7 +69,7 @@ fun slotName(slot: String): String = stringResource(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Unit) {
+fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Unit, onRecipes: () -> Unit) {
     val date by vm.date.collectAsStateWithLifecycle()
     val log by vm.log.collectAsStateWithLifecycle()
     val target by vm.target.collectAsStateWithLifecycle()
@@ -78,6 +78,7 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<FoodLogEntry?>(null) }
     var quickSlot by remember { mutableStateOf<String?>(null) }
+    var saveMealSlot by remember { mutableStateOf<String?>(null) }
     val deleted = stringResource(R.string.entry_deleted)
     val undo = stringResource(R.string.undo)
     val total = log.fold(Macros.ZERO) { a, e -> a + e.macros() }
@@ -123,7 +124,8 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(e.label, style = MaterialTheme.typography.bodyLarge)
-                            e.grams?.let { Text("${Nutrition.fmt(it)} g", style = MaterialTheme.typography.bodySmall) }
+                            val amount = e.grams?.let { "${Nutrition.fmt(it)} g" } ?: e.servings?.let { stringResource(R.string.servings_value, Nutrition.fmt(it)) }
+                            amount?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                         Text(
                             stringResource(R.string.entry_macros, Nutrition.fmt(e.kcal), Nutrition.fmt(e.protein)),
@@ -131,13 +133,19 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
                         )
                     }
                 }
+                if (entries.any { it.foodId != null || it.recipeId != null }) item(key = "s-$slot") {
+                    TextButton(onClick = { saveMealSlot = slot }) { Text(stringResource(R.string.save_as_meal)) }
+                }
                 item(key = "d-$slot") { HorizontalDivider() }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { vm.copyPreviousDay() }) { Text(stringResource(R.string.copy_yesterday)) }
                     OutlinedButton(onClick = { quickSlot = "snack" }) { Text(stringResource(R.string.quick_add)) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onFoods) { Text(stringResource(R.string.my_foods)) }
+                    TextButton(onClick = onRecipes) { Text(stringResource(R.string.recipes)) }
                 }
             }
         }
@@ -150,6 +158,20 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
             initial = e.grams ?: 100.0,
             onDismiss = { editing = null },
             onSave = { vm.changeGrams(e, it); editing = null },
+        )
+    }
+    saveMealSlot?.let { slot ->
+        var name by remember(slot) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { saveMealSlot = null },
+            title = { Text(stringResource(R.string.save_as_meal)) },
+            text = { androidx.compose.material3.OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true) },
+            confirmButton = {
+                androidx.compose.material3.Button(enabled = name.isNotBlank(), onClick = { vm.saveSlotAsMeal(slot, name.trim()); saveMealSlot = null }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = { TextButton(onClick = { saveMealSlot = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     quickSlot?.let { slot ->

@@ -127,6 +127,46 @@ object SeedLoader {
         }
     }
 
+    /** Seeded recipes from the research doc, plus any foods they need that an older seed lacks. */
+    suspend fun seedRecipesIfEmpty(context: Context, db: ProFitDatabase) {
+        val dao = db.food()
+        if (dao.recipeCount() > 0) return
+        val root = JSONObject(context.assets.open("seed/foods.json").bufferedReader().use { it.readText() })
+        val foods = root.getJSONArray("foods").objects()
+        val recipes = mutableListOf<Recipe>()
+        val ingredients = mutableListOf<RecipeIngredient>()
+        root.getJSONArray("recipes").objects().forEach { r ->
+            val id = builtinId(r.getString("key"))
+            recipes += Recipe(
+                id = id,
+                name = r.getString("name"),
+                servings = r.getDouble("servings"),
+                cuisine = r.optStringOrNull("cuisine"),
+                steps = r.getJSONArray("steps").strings(),
+                flavourTips = r.getJSONArray("tips").strings(),
+                source = "builtin",
+            )
+            r.getJSONArray("ingredients").objects().forEachIndexed { i, ing ->
+                ingredients += RecipeIngredient(id = "$id:$i", recipeId = id, foodId = builtinId(ing.getString("food")), grams = ing.getDouble("grams"), position = i)
+            }
+        }
+        db.withTransaction {
+            dao.insertFoodsIfMissing(foods.map { f ->
+                Food(
+                    id = builtinId(f.getString("key")), name = f.getString("name"),
+                    kcal100 = f.getDouble("kcal"), protein100 = f.getDouble("protein"),
+                    carbs100 = f.getDouble("carbs"), fat100 = f.getDouble("fat"), source = "builtin",
+                )
+            })
+            dao.insertUnitsIfMissing(foods.flatMap { f ->
+                val fid = builtinId(f.getString("key"))
+                f.getJSONArray("units").objects().mapIndexed { i, u -> FoodUnit(id = "$fid:unit$i", foodId = fid, label = u.getString("label"), grams = u.getDouble("grams")) }
+            })
+            dao.insertRecipes(recipes)
+            dao.insertIngredients(ingredients)
+        }
+    }
+
     private fun builtinId(key: String) = "builtin:$key"
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
     private fun JSONArray.strings() = List(length()) { getString(it) }
