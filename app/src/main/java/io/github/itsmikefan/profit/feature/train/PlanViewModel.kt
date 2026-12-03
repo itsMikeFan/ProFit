@@ -9,6 +9,7 @@ import io.github.itsmikefan.profit.data.DayWithExercises
 import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.Plan
 import io.github.itsmikefan.profit.data.WeekRule
+import io.github.itsmikefan.profit.data.WorkoutSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +35,16 @@ data class PlanState(
 
 /** Active plan, shared by the Today and Train tabs. Emits null until the seed is loaded. */
 class PlanViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = (app as ProFitApplication).db.training()
+    private val profit = app as ProFitApplication
+    private val dao = profit.db.training()
+
+    /** Today's session, if one was started or a set was logged today. */
+    val todaySession: StateFlow<WorkoutSession?> = profit.db.sessions()
+        .latestOnFlow(Program.gymDate(LocalDateTime.now()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Starts (or joins) today's session for [day] and returns its id. */
+    suspend fun start(s: PlanState, day: DayWithExercises): String = profit.sessions.startPlanned(s.plan, day, s.week, s.today)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<PlanState?> = dao.activePlan().flatMapLatest<Plan?, PlanState?> { plan ->
