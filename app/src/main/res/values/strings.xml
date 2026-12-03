@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">ProFit</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_train">Train</string>
+    <string name="tab_eat">Eat</string>
+    <string name="tab_progress">Progress</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="coming_soon">Coming soon</string>
+    <string name="app_version">Version %1$s</string>
+</resources>
