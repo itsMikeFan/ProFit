@@ -50,6 +50,9 @@ interface FoodDao {
     @Query("SELECT * FROM Food WHERE id = :id")
     suspend fun foodWithUnits(id: String): FoodWithUnits?
 
+    @Query("SELECT * FROM Food WHERE barcode = :code LIMIT 1")
+    suspend fun byBarcode(code: String): Food?
+
     @Upsert
     suspend fun upsertFood(food: Food)
 
