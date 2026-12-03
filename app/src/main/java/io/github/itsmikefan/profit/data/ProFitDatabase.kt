@@ -7,7 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [Exercise::class, Plan::class, PlanDay::class, PlannedExercise::class, WeekRule::class],
+    entities = [
+        Exercise::class, Plan::class, PlanDay::class, PlannedExercise::class, WeekRule::class,
+        WorkoutSession::class, SessionExercise::class, SetEntry::class,
+    ],
     version = 1,
     exportSchema = true,
 )

@@ -104,3 +104,64 @@ data class WeekRule(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
 )
+
+@Entity(indices = [Index(value = ["date", "sequence"], unique = true)])
+data class WorkoutSession(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    /** The gym day the session belongs to (see Program.gymDate). */
+    val date: LocalDate,
+    /** 1 for the first session of a date; a second only when the user taps "New session". */
+    val sequence: Int = 1,
+    val startedAt: Long = System.currentTimeMillis(),
+    val finishedAt: Long? = null,
+    val planId: String? = null,
+    val dayId: String? = null,
+    val weekNumber: Int? = null,
+    val notes: String? = null,
+    val rating: Int? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity(
+    foreignKeys = [
+        ForeignKey(entity = WorkoutSession::class, parentColumns = ["id"], childColumns = ["sessionId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Exercise::class, parentColumns = ["id"], childColumns = ["exerciseId"]),
+    ],
+    indices = [Index("sessionId"), Index("exerciseId")],
+)
+data class SessionExercise(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val sessionId: String,
+    /** The exercise actually done (an alternative replaces the planned one here). */
+    val exerciseId: String,
+    val position: Int,
+    /** Snapshot link to the plan slot this card came from; null for added exercises. */
+    val plannedExerciseId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
+)
+
+@Entity(
+    foreignKeys = [
+        ForeignKey(entity = SessionExercise::class, parentColumns = ["id"], childColumns = ["sessionExerciseId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Exercise::class, parentColumns = ["id"], childColumns = ["exerciseId"]),
+    ],
+    indices = [Index("sessionExerciseId"), Index(value = ["exerciseId", "date"])],
+)
+data class SetEntry(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val sessionExerciseId: String,
+    val exerciseId: String,
+    val date: LocalDate,
+    val setIndex: Int,
+    /** normal, warmup, drop, failure */
+    val type: String = "normal",
+    val weightKg: Double,
+    val reps: Int,
+    val rir: Int? = null,
+    val restSeconds: Int? = null,
+    val loggedAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = loggedAt,
+    val updatedAt: Long = loggedAt,
+)
