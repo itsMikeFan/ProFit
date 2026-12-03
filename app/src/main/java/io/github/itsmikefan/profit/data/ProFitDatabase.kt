@@ -1,0 +1,23 @@
+package io.github.itsmikefan.profit.data
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+
+@Database(
+    entities = [Exercise::class, Plan::class, PlanDay::class, PlannedExercise::class, WeekRule::class],
+    version = 1,
+    exportSchema = true,
+)
+@TypeConverters(Converters::class)
+abstract class ProFitDatabase : RoomDatabase() {
+    abstract fun training(): TrainingDao
+
+    companion object {
+        // Never use destructive migration: every schema change ships a tested migration.
+        fun create(context: Context): ProFitDatabase =
+            Room.databaseBuilder(context, ProFitDatabase::class.java, "profit.db").build()
+    }
+}
