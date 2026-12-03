@@ -53,6 +53,7 @@ import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.scan.ScanScreen
+import io.github.itsmikefan.profit.feature.settings.BackupSection
 import io.github.itsmikefan.profit.feature.settings.RemindersSection
 import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
@@ -194,6 +195,7 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
         TargetsSection(eat)
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
         RemindersSection()
+        BackupSection()
         UpdateSettingsSection(updates)
         Text(stringResource(R.string.credits), style = MaterialTheme.typography.bodySmall)
     }

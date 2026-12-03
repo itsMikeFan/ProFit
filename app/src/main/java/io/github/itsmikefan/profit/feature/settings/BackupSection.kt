@@ -1,0 +1,114 @@
+package io.github.itsmikefan.profit.feature.settings
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.itsmikefan.profit.ProFitApplication
+import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.data.Backup
+import io.github.itsmikefan.profit.reminders.Reminders
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.time.LocalDate
+
+private class Pending(val json: JSONObject, val counts: Map<String, Int>)
+
+/** Settings block: export everything to one JSON file anywhere (incl. Drive), and import it back. */
+@Composable
+fun BackupSection() {
+    val context = LocalContext.current
+    val db = (context.applicationContext as ProFitApplication).db
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<Pending?>(null) }
+
+    fun attempt(block: suspend () -> String) = scope.launch {
+        status = try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            context.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        uri ?: return@rememberLauncherForActivityResult
+        attempt {
+            context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it) } ?: error("Can't write there")
+            context.getString(R.string.backup_exported)
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri ?: return@rememberLauncherForActivityResult
+        attempt {
+            val json = withContext(Dispatchers.IO) {
+                val text = context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() } ?: error("Can't read the file")
+                JSONObject(text)
+            }
+            pending = Pending(json, Backup.summary(json, db.openHelper.readableDatabase.version))
+            ""
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.backup_hint), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { export.launch("profit-backup-${LocalDate.now()}.json") }) { Text(stringResource(R.string.export_data)) }
+            OutlinedButton(onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+                Text(stringResource(R.string.import_data))
+            }
+        }
+        status?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    }
+
+    pending?.let { p ->
+        fun apply(replace: Boolean) {
+            pending = null
+            attempt {
+                Backup.import(db, p.json, replace)
+                Reminders.scheduleAll(context)
+                context.getString(R.string.backup_imported)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(stringResource(R.string.import_data)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.import_contains))
+                    p.counts.filterValues { it > 0 }.forEach { (table, n) -> Text("$table: $n", style = MaterialTheme.typography.bodySmall) }
+                    Text(stringResource(R.string.import_modes), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { apply(replace = false) }) { Text(stringResource(R.string.import_merge)) } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = { apply(replace = true) }) { Text(stringResource(R.string.import_replace)) }
+                }
+            },
+        )
+    }
+}
