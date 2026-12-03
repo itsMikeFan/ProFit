@@ -8,4 +8,15 @@
     <string name="back">Back</string>
     <string name="coming_soon">Coming soon</string>
     <string name="app_version">Version %1$s</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">ProFit %1$s is ready to install. You have %2$s.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version.</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="update_install_permission">Android will ask you to allow ProFit to install apps. Allow it, then tap Update again.</string>
+    <string name="update_debug_build">Debug builds do not update themselves.</string>
 </resources>
