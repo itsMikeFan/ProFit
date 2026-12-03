@@ -22,6 +22,7 @@ class ProFitApplication : Application() {
         super.onCreate()
         appScope.launch {
             SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now()))
+            SeedLoader.refreshBuiltinExercises(this@ProFitApplication, db)
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)
             SeedLoader.seedRecipesIfEmpty(this@ProFitApplication, db)
             if (db.body().reminderCount() == 0) db.body().insertReminders(Reminders.defaults())

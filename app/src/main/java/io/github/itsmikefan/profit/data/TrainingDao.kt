@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 data class PlannedExerciseWithExercise(
@@ -42,6 +43,12 @@ interface TrainingDao {
 
     @Insert
     suspend fun insertExercises(items: List<Exercise>)
+
+    @Query("SELECT * FROM Exercise WHERE source = 'builtin'")
+    suspend fun builtinExercises(): List<Exercise>
+
+    @Update
+    suspend fun updateExercises(items: List<Exercise>)
 
     @Insert
     suspend fun insertPlan(plan: Plan)

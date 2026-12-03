@@ -535,8 +535,16 @@
    "secondaryMuscles": [],
    "equipment": "machine",
    "category": "strength",
-   "instructions": [],
-   "images": [],
+   "instructions": [
+    "Set the seat so your shoulders line up with the machine's pivot, and rest the pads against the outside of your arms just above the elbows.",
+    "Hold the handles lightly, sit tall with your chest against the pad if there is one, and keep a slight bend in your elbows.",
+    "Raise your arms out to the sides by pushing through the pads until your upper arms are about level with your shoulders.",
+    "Pause briefly at the top, then lower under control until the weight stack nearly touches. Don't shrug or swing."
+   ],
+   "images": [
+    "Side_Lateral_Raise/0.jpg",
+    "Side_Lateral_Raise/1.jpg"
+   ],
    "incrementKg": 5,
    "isBodyweight": false,
    "isUnilateral": false

@@ -34,10 +34,23 @@ EX = [
  ("seated_calf_raise","Seated calf raise","Seated_Calf_Raise",5,0,0),
  ("hanging_leg_raise","Hanging leg raise","Hanging_Leg_Raise",2.5,1,0),
 ]
+# Exercises free-exercise-db doesn't have: our own text, photos borrowed from the closest movement.
+CUSTOM = {
+    "machine_lateral_raise": {
+        "primaryMuscles": ["shoulders"], "secondaryMuscles": [], "equipment": "machine", "category": "strength",
+        "instructions": [
+            "Set the seat so your shoulders line up with the machine's pivot, and rest the pads against the outside of your arms just above the elbows.",
+            "Hold the handles lightly, sit tall with your chest against the pad if there is one, and keep a slight bend in your elbows.",
+            "Raise your arms out to the sides by pushing through the pads until your upper arms are about level with your shoulders.",
+            "Pause briefly at the top, then lower under control until the weight stack nearly touches. Don't shrug or swing.",
+        ],
+        # Same movement as the dumbbell version; photos show the dumbbell form.
+        "images": data["Side_Lateral_Raise"]["images"],
+    },
+}
 exercises = []
 for key, name, did, inc, bw, uni in EX:
-    src = data[did] if did else {"primaryMuscles": ["shoulders"], "secondaryMuscles": [], "equipment": "machine",
-                                 "category": "strength", "instructions": [], "images": []}
+    src = data[did] if did else CUSTOM[key]
     exercises.append({"key": key, "name": name, "datasetId": did,
         "primaryMuscles": src["primaryMuscles"], "secondaryMuscles": src["secondaryMuscles"],
         "equipment": src.get("equipment") or "other", "category": src.get("category") or "strength",
