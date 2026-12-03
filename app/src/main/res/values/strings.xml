@@ -19,4 +19,10 @@
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_install_permission">Android will ask you to allow ProFit to install apps. Allow it, then tap Update again.</string>
     <string name="update_debug_build">Debug builds do not update themselves.</string>
+    <string name="week_of">Week %1$d of %2$d</string>
+    <string name="or_separator">" or "</string>
+    <string name="today">Today</string>
+    <string name="next_workout">Week %1$d · %2$s · %3$s</string>
+    <string name="no_workout_scheduled">No workout scheduled this week.</string>
+    <string name="warmup">Warm-up: %1$s</string>
 </resources>

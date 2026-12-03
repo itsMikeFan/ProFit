@@ -1,0 +1,96 @@
+package io.github.itsmikefan.profit.data
+
+import android.content.Context
+import androidx.room.withTransaction
+import io.github.itsmikefan.profit.core.Program
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+/** Loads assets/seed/program.json (built by tools/make_seed.py) into an empty database. */
+object SeedLoader {
+    suspend fun seedIfEmpty(context: Context, db: ProFitDatabase, today: LocalDate) {
+        val dao = db.training()
+        if (dao.planCount() > 0) return
+        val root = JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() })
+
+        val exercises = root.getJSONArray("exercises").objects().map { e ->
+            Exercise(
+                id = builtinId(e.getString("key")),
+                name = e.getString("name"),
+                primaryMuscles = e.getJSONArray("primaryMuscles").strings(),
+                secondaryMuscles = e.getJSONArray("secondaryMuscles").strings(),
+                equipment = e.getString("equipment"),
+                category = e.getString("category"),
+                instructions = e.getJSONArray("instructions").strings(),
+                images = e.getJSONArray("images").strings(),
+                incrementKg = e.getDouble("incrementKg"),
+                isUnilateral = e.getBoolean("isUnilateral"),
+                isBodyweight = e.getBoolean("isBodyweight"),
+                source = "builtin",
+                datasetId = e.optStringOrNull("datasetId"),
+            )
+        }
+
+        val p = root.getJSONObject("plan")
+        val plan = Plan(
+            id = builtinId(p.getString("key")),
+            name = p.getString("name"),
+            weeks = p.getInt("weeks"),
+            startDate = Program.weekStart(today),
+            isActive = true,
+            isBuiltin = true,
+            sourcePlanId = null,
+            warmupNote = p.optStringOrNull("warmup"),
+        )
+        val days = mutableListOf<PlanDay>()
+        val planned = mutableListOf<PlannedExercise>()
+        p.getJSONArray("days").objects().forEachIndexed { i, d ->
+            val day = PlanDay(id = "${plan.id}:day$i", planId = plan.id, name = d.getString("name"), position = i, weekday = d.getInt("weekday"))
+            days += day
+            d.getJSONArray("exercises").objects().forEachIndexed { j, x ->
+                planned += PlannedExercise(
+                    id = "${day.id}:$j",
+                    dayId = day.id,
+                    exerciseId = builtinId(x.getString("exercise")),
+                    position = j,
+                    sets = x.getInt("sets"),
+                    repMin = x.getInt("repMin"),
+                    repMax = x.getInt("repMax"),
+                    rirMin = x.getInt("rirMin"),
+                    rirMax = x.getInt("rirMax"),
+                    restMinSec = x.getInt("restMinSec"),
+                    restMaxSec = x.getInt("restMaxSec"),
+                    supersetGroup = x.optStringOrNull("superset"),
+                    alternatives = x.getJSONArray("alternatives").strings().map(::builtinId),
+                    note = x.optStringOrNull("note"),
+                )
+            }
+        }
+        val rules = p.getJSONArray("weekRules").objects().mapIndexed { i, r ->
+            WeekRule(
+                id = "${plan.id}:rule$i",
+                planId = plan.id,
+                weekFrom = r.getInt("weekFrom"),
+                weekTo = r.getInt("weekTo"),
+                type = r.getString("type"),
+                setFactor = r.getDouble("setFactor"),
+                rirOverride = r.optStringOrNull("rirOverride"),
+                message = r.optStringOrNull("message"),
+            )
+        }
+
+        db.withTransaction {
+            dao.insertExercises(exercises)
+            dao.insertPlan(plan)
+            dao.insertDays(days)
+            dao.insertPlannedExercises(planned)
+            dao.insertWeekRules(rules)
+        }
+    }
+
+    private fun builtinId(key: String) = "builtin:$key"
+    private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+    private fun JSONArray.strings() = List(length()) { getString(it) }
+    private fun JSONObject.optStringOrNull(name: String): String? = if (isNull(name)) null else getString(name)
+}

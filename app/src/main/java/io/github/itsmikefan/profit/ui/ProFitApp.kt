@@ -37,6 +37,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsmikefan.profit.BuildConfig
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.feature.today.TodayScreen
+import io.github.itsmikefan.profit.feature.train.PlanViewModel
+import io.github.itsmikefan.profit.feature.train.TrainScreen
 import io.github.itsmikefan.profit.update.UpdateDialog
 import io.github.itsmikefan.profit.update.UpdateSettingsSection
 import io.github.itsmikefan.profit.update.UpdateViewModel
@@ -58,6 +61,7 @@ fun ProFitApp() {
     val route = backStack?.destination?.route
     val tab = Tab.entries.firstOrNull { it.route == route }
     val updates: UpdateViewModel = viewModel()
+    val plan: PlanViewModel = viewModel()
     UpdateDialog(updates)
 
     Scaffold(
@@ -96,7 +100,10 @@ fun ProFitApp() {
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.padding(padding)) {
-            Tab.entries.forEach { t -> composable(t.route) { Placeholder(stringResource(t.label)) } }
+            composable(Tab.Today.route) { TodayScreen(plan) }
+            composable(Tab.Train.route) { TrainScreen(plan) }
+            composable(Tab.Eat.route) { Placeholder(stringResource(Tab.Eat.label)) }
+            composable(Tab.Progress.route) { Placeholder(stringResource(Tab.Progress.label)) }
             composable(SETTINGS) { SettingsScreen(updates) }
         }
     }

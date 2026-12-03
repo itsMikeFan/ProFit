@@ -1,0 +1,54 @@
+package io.github.itsmikefan.profit.data
+
+import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+data class PlannedExerciseWithExercise(
+    @Embedded val planned: PlannedExercise,
+    @Relation(parentColumn = "exerciseId", entityColumn = "id") val exercise: Exercise,
+)
+
+data class DayWithExercises(
+    @Embedded val day: PlanDay,
+    @Relation(entity = PlannedExercise::class, parentColumn = "id", entityColumn = "dayId")
+    val exercises: List<PlannedExerciseWithExercise>,
+)
+
+@Dao
+interface TrainingDao {
+    @Query("SELECT COUNT(*) FROM `Plan`")
+    suspend fun planCount(): Int
+
+    @Query("SELECT * FROM `Plan` WHERE isActive = 1 LIMIT 1")
+    fun activePlan(): Flow<Plan?>
+
+    @Transaction
+    @Query("SELECT * FROM PlanDay WHERE planId = :planId ORDER BY position")
+    fun days(planId: String): Flow<List<DayWithExercises>>
+
+    @Query("SELECT * FROM WeekRule WHERE planId = :planId ORDER BY weekFrom")
+    fun weekRules(planId: String): Flow<List<WeekRule>>
+
+    @Query("SELECT * FROM Exercise ORDER BY name")
+    fun exercises(): Flow<List<Exercise>>
+
+    @Insert
+    suspend fun insertExercises(items: List<Exercise>)
+
+    @Insert
+    suspend fun insertPlan(plan: Plan)
+
+    @Insert
+    suspend fun insertDays(items: List<PlanDay>)
+
+    @Insert
+    suspend fun insertPlannedExercises(items: List<PlannedExercise>)
+
+    @Insert
+    suspend fun insertWeekRules(items: List<WeekRule>)
+}
