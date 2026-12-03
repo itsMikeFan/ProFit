@@ -1,6 +1,7 @@
 package io.github.itsmikefan.profit.feature.train
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun TrainScreen(vm: PlanViewModel) {
+fun TrainScreen(vm: PlanViewModel, onExercise: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state ?: return Loading()
     LazyColumn(
@@ -53,7 +54,7 @@ fun TrainScreen(vm: PlanViewModel) {
         }
         item { WeekStrip(s) }
         s.rule?.message?.let { msg -> item { Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) } }
-        items(s.days, key = { it.day.id }) { day -> DayCard(day, s.rule, s) }
+        items(s.days, key = { it.day.id }) { day -> DayCard(day, s.rule, s, onExercise) }
     }
 }
 
@@ -88,22 +89,22 @@ private fun WeekStrip(s: PlanState) {
 }
 
 @Composable
-fun DayCard(day: DayWithExercises, rule: WeekRule?, s: PlanState) {
+fun DayCard(day: DayWithExercises, rule: WeekRule?, s: PlanState, onExercise: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "${day.day.name} · ${weekdayName(day.day.weekday)}",
                 style = MaterialTheme.typography.titleMedium,
             )
-            day.exercises.forEach { PlannedRow(it, rule, s) }
+            day.exercises.forEach { PlannedRow(it, rule, s, onExercise) }
         }
     }
 }
 
 @Composable
-private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: PlanState) {
+private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: PlanState, onExercise: (String) -> Unit) {
     val p = item.planned
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { onExercise(item.exercise.id) }, verticalAlignment = Alignment.CenterVertically) {
         if (p.supersetGroup != null) {
             Box(Modifier.size(width = 4.dp, height = 56.dp).background(SupersetColor))
             Box(Modifier.width(6.dp))

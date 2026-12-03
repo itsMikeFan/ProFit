@@ -3,6 +3,7 @@ package io.github.itsmikefan.profit.feature.session
 import android.app.Application
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.SetValues
+import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
@@ -80,7 +82,7 @@ private val SupersetColor = Color(0xFFFFA000)
 private val SET_TYPES = listOf("normal", "warmup", "drop", "failure")
 
 @Composable
-fun SessionScreen(sessionId: String, onFinished: () -> Unit) {
+fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String) -> Unit) {
     val app = LocalContext.current.applicationContext as Application
     val vm: SessionViewModel = viewModel(key = sessionId) { SessionViewModel(app, sessionId) }
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -141,6 +143,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit) {
                     onSwap = { vm.swap(c.card, it) },
                     onTimer = { vm.toggleRest(c.card.planned?.let { p -> restGuide(p.restMinSec, p.restMaxSec) }) },
                     timerRunning = vm.restStartedAt != null,
+                    onExercise = onExercise,
                 )
             }
             item {
@@ -198,6 +201,7 @@ private fun ExerciseCard(
     onSwap: (String) -> Unit,
     onTimer: () -> Unit,
     timerRunning: Boolean,
+    onExercise: (String) -> Unit,
 ) {
     val c = ui.card
     val ex = c.exercise
@@ -211,7 +215,7 @@ private fun ExerciseCard(
             if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(SupersetColor))
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ExerciseThumbnail(ex, size = 48.dp)
+                    Box(Modifier.clickable { onExercise(ex.id) }) { ExerciseThumbnail(ex, size = 48.dp) }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(ex.name, style = MaterialTheme.typography.titleMedium)
                         if (p != null) {
@@ -246,11 +250,18 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                ui.suggestion?.let { sg -> if (p != null) SuggestionText(sg, p.repMin, p.repMax, p.rirMin, p.rirMax) }
                 var previous: SetValues? = null
                 for (i in 0 until rows) {
                     val set = c.sets.getOrNull(i)
+                    val suggested = ui.suggestion?.weightKg
                     val prefill = set?.let { SetValues(it.weightKg, it.reps) }
-                        ?: Workout.prefill(i, previous, lastValues, p?.repMin)
+                        ?: Workout.prefill(i, previous, lastValues, p?.repMin).let { v ->
+                            // Set 1 takes the suggested weight; after an increase, aim for the bottom of the range.
+                            if (previous == null && suggested != null) {
+                                v.copy(weightKg = suggested, reps = if (ui.suggestion?.kind == Suggestion.Kind.Increase) p?.repMin ?: v.reps else v.reps)
+                            } else v
+                        }
                     previous = prefill
                     SetRow(
                         number = i + 1,
@@ -266,6 +277,25 @@ private fun ExerciseCard(
                 }
                 TextButton(onClick = { extraRows++ }) { Text(stringResource(R.string.add_set)) }
             }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionText(s: Suggestion, repMin: Int, repMax: Int, rirMin: Int, rirMax: Int) {
+    val kg = s.weightKg?.let { Workout.formatKg(it) }
+    val rir = if (rirMin == rirMax) "$rirMin" else "$rirMin–$rirMax"
+    val text = when (s.kind) {
+        Suggestion.Kind.NoHistory -> stringResource(R.string.suggest_find_weight, repMin, rir)
+        Suggestion.Kind.Increase -> stringResource(R.string.suggest_increase, repMax, kg.orEmpty(), repMin)
+        Suggestion.Kind.Beat -> stringResource(R.string.suggest_beat, kg.orEmpty(), s.repsToBeat.joinToString(", "))
+        Suggestion.Kind.Learn -> stringResource(R.string.suggest_learn, kg.orEmpty())
+        Suggestion.Kind.Deload -> stringResource(R.string.suggest_deload, kg.orEmpty())
+    }
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+            if (s.stalled) Text(stringResource(R.string.suggest_stalled), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

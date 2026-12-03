@@ -47,4 +47,14 @@ object Workout {
 
     /** "1:05" for 65 seconds. */
     fun formatSeconds(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)
+
+    /** Weekly sets per muscle: a set counts 1 for each primary muscle and 0.5 for each secondary one. */
+    fun setsPerMuscle(rows: List<Pair<List<String>, List<String>>>): Map<String, Double> {
+        val out = mutableMapOf<String, Double>()
+        rows.forEach { (primary, secondary) ->
+            primary.forEach { out[it] = (out[it] ?: 0.0) + 1.0 }
+            secondary.forEach { out[it] = (out[it] ?: 0.0) + 0.5 }
+        }
+        return out
+    }
 }

@@ -37,6 +37,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsmikefan.profit.BuildConfig
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
+import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
@@ -54,6 +56,7 @@ private enum class Tab(val route: String, @StringRes val label: Int, val icon: I
 
 private const val SETTINGS = "settings"
 private const val SESSION = "session/{id}"
+private const val EXERCISE = "exercise/{id}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +72,11 @@ fun ProFitApp() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(tab?.label ?: if (route == SESSION) R.string.workout else R.string.settings)) },
+                title = { Text(stringResource(tab?.label ?: when (route) {
+                    SESSION -> R.string.workout
+                    EXERCISE -> R.string.exercise
+                    else -> R.string.settings
+                })) },
                 navigationIcon = {
                     if (tab == null) IconButton(onClick = { nav.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
@@ -102,14 +109,17 @@ fun ProFitApp() {
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.padding(padding)) {
-            composable(Tab.Today.route) { TodayScreen(plan) { id -> nav.navigate("session/$id") } }
-            composable(Tab.Train.route) { TrainScreen(plan) }
+            val openExercise: (String) -> Unit = { id -> nav.navigate("exercise/$id") }
+            val openSession: (String) -> Unit = { id -> nav.navigate("session/$id") }
+            composable(Tab.Today.route) { TodayScreen(plan, openSession, openExercise) }
+            composable(Tab.Train.route) { TrainScreen(plan, openExercise) }
             composable(Tab.Eat.route) { Placeholder(stringResource(Tab.Eat.label)) }
-            composable(Tab.Progress.route) { Placeholder(stringResource(Tab.Progress.label)) }
+            composable(Tab.Progress.route) { ProgressScreen(openSession, openExercise) }
             composable(SETTINGS) { SettingsScreen(updates) }
             composable(SESSION) { entry ->
-                SessionScreen(entry.arguments?.getString("id").orEmpty()) { nav.popBackStack() }
+                SessionScreen(entry.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, openExercise)
             }
+            composable(EXERCISE) { entry -> ExerciseScreen(entry.arguments?.getString("id").orEmpty()) }
         }
     }
 }

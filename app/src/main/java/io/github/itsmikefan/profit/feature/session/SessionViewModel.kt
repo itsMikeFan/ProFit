@@ -7,8 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.itsmikefan.profit.ProFitApplication
+import io.github.itsmikefan.profit.core.PastSession
 import io.github.itsmikefan.profit.core.Program
+import io.github.itsmikefan.profit.core.Progression
 import io.github.itsmikefan.profit.core.SetValues
+import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
@@ -24,7 +27,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class CardUi(val card: SessionCard, val lastTime: List<SetEntry>, val plannedSets: Int)
+data class CardUi(val card: SessionCard, val lastTime: List<SetEntry>, val plannedSets: Int, val suggestion: Suggestion?)
 
 data class SessionUi(val session: WorkoutSession, val rule: WeekRule?, val cards: List<CardUi>)
 
@@ -43,6 +46,16 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
     private val training = profit.db.training()
     private val repo = profit.sessions
     private val lastTimeCache = mutableMapOf<String, List<SetEntry>>()
+    private val historyCache = mutableMapOf<String, List<PastSession>>()
+
+    /** Past working sessions of an exercise, newest first, without deload weeks. */
+    private suspend fun history(exerciseId: String, session: WorkoutSession, rules: List<WeekRule>): List<PastSession> =
+        historyCache.getOrPut(exerciseId) {
+            dao.setsWithWeek(exerciseId, session.date)
+                .filter { row -> rules.none { it.type == "deload" && row.planId == it.planId && row.weekNumber in it.weekFrom..it.weekTo } }
+                .groupBy { it.set.sessionExerciseId } // keeps newest-first order of first appearance
+                .values.map { rows -> PastSession(rows.map { SetValues(it.set.weightKg, it.set.reps) }) }
+        }
 
     val ui: StateFlow<SessionUi?> = dao.session(sessionId).flatMapLatest<WorkoutSession?, SessionUi?> { session ->
         if (session == null) return@flatMapLatest flowOf<SessionUi?>(null)
@@ -55,7 +68,10 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
                 cards = cards.map { c ->
                     val last = lastTimeCache.getOrPut(c.exercise.id) { dao.lastTime(c.exercise.id, session.date) }
                     val planned = c.planned?.let { p -> rule?.let { Program.setsForWeek(p.sets, it.setFactor) } ?: p.sets } ?: 0
-                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }), last, planned)
+                    val suggestion = c.planned?.let { p ->
+                        Progression.suggest(history(c.exercise.id, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
+                    }
+                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }), last, planned, suggestion)
                 },
             )
         }
