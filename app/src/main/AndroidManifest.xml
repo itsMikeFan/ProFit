@@ -5,6 +5,10 @@
     <!-- Self-update: the app is sideloaded and installs new releases from GitHub. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Barcode scanner. Optional so devices without a camera can still install. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application
         android:name=".ProFitApplication"
         android:allowBackup="true"

@@ -33,6 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -49,6 +51,7 @@ import io.github.itsmikefan.profit.feature.eat.RecipesScreen
 import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
+import io.github.itsmikefan.profit.feature.scan.ScanScreen
 import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
@@ -69,7 +72,8 @@ private const val SESSION = "session/{id}"
 private const val EXERCISE = "exercise/{id}"
 private const val ADD_FOOD = "eat/add/{slot}"
 private const val FOODS = "foods"
-private const val FOOD = "food/{id}"
+private const val FOOD = "food/{id}?barcode={barcode}"
+private const val SCAN = "scan"
 private const val RECIPES = "recipes"
 private const val RECIPE = "recipe/{id}"
 
@@ -96,6 +100,7 @@ fun ProFitApp() {
                     FOOD -> R.string.food
                     RECIPES -> R.string.recipes
                     RECIPE -> R.string.recipe
+                    SCAN -> R.string.scan_barcode
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -140,11 +145,29 @@ fun ProFitApp() {
                 RecipeEditScreen(eat, entry.arguments?.getString("id")?.takeIf { it != "new" }) { nav.popBackStack() }
             }
             composable(ADD_FOOD) { entry ->
-                AddFoodScreen(eat, entry.arguments?.getString("slot") ?: "snack", onDone = { nav.popBackStack() }, onNewFood = { nav.navigate("food/new") })
+                AddFoodScreen(
+                    eat,
+                    entry.arguments?.getString("slot") ?: "snack",
+                    onDone = { nav.popBackStack() },
+                    onNewFood = { code -> nav.navigate("food/new" + (code?.let { "?barcode=$it" } ?: "")) },
+                    onScan = { nav.navigate(SCAN) },
+                    onDraft = { eat.draft = it; nav.navigate("food/draft") },
+                )
+            }
+            composable(SCAN) {
+                ScanScreen { code -> eat.scanned.value = code; nav.popBackStack() }
             }
             composable(FOODS) { FoodsScreen { id -> nav.navigate("food/${id ?: "new"}") } }
-            composable(FOOD) { entry ->
-                FoodEditScreen(entry.arguments?.getString("id")?.takeIf { it != "new" }) { nav.popBackStack() }
+            composable(FOOD, arguments = listOf(navArgument("barcode") { type = NavType.StringType; nullable = true })) { entry ->
+                val id = entry.arguments?.getString("id")
+                val fromAddFood = nav.previousBackStackEntry?.destination?.route == ADD_FOOD
+                FoodEditScreen(
+                    foodId = id?.takeIf { it != "new" && it != "draft" },
+                    initialBarcode = entry.arguments?.getString("barcode"),
+                    draft = if (id == "draft") eat.draft else null,
+                    // Back on the add-food screen, open the amount picker for the food just saved.
+                    onSaved = { if (fromAddFood) eat.justSaved.value = it },
+                ) { nav.popBackStack() }
             }
             composable(Tab.Progress.route) { ProgressScreen(openSession, openExercise) }
             composable(SETTINGS) { SettingsScreen(updates, eat) }
@@ -165,5 +188,6 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
         TargetsSection(eat)
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
         UpdateSettingsSection(updates)
+        Text(stringResource(R.string.credits), style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -44,6 +44,7 @@ import io.github.itsmikefan.profit.core.Macros
 import io.github.itsmikefan.profit.core.Nutrition
 import io.github.itsmikefan.profit.data.Food
 import io.github.itsmikefan.profit.data.FoodUnit
+import io.github.itsmikefan.profit.data.FoodWithUnits
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,9 +65,18 @@ private class UnitRow(label: String, grams: String) {
     var grams by mutableStateOf(grams)
 }
 
-/** Create or edit a food (per 100 g), with named portions. [foodId] null = new. */
+/**
+ * Create or edit a food (per 100 g), with named portions. [foodId] null = new.
+ * [draft] pre-fills a new food (an Open Food Facts result) for the user to confirm or correct.
+ */
 @Composable
-fun FoodEditScreen(foodId: String?, initialBarcode: String? = null, onDone: () -> Unit) {
+fun FoodEditScreen(
+    foodId: String?,
+    initialBarcode: String? = null,
+    draft: FoodWithUnits? = null,
+    onSaved: (String) -> Unit = {},
+    onDone: () -> Unit,
+) {
     val db = (LocalContext.current.applicationContext as ProFitApplication).db
     val dao = db.food()
     val scope = rememberCoroutineScope()
@@ -83,8 +93,8 @@ fun FoodEditScreen(foodId: String?, initialBarcode: String? = null, onDone: () -
     var inUse by remember { mutableStateOf(false) }
 
     LaunchedEffect(foodId) {
-        val fw = foodId?.let { dao.foodWithUnits(it) } ?: return@LaunchedEffect
-        original = fw.food
+        val fw = foodId?.let { dao.foodWithUnits(it) } ?: draft ?: return@LaunchedEffect
+        if (foodId != null) original = fw.food
         name = fw.food.name
         brand = fw.food.brand.orEmpty()
         kcal = Nutrition.fmt(fw.food.kcal100)
@@ -143,7 +153,7 @@ fun FoodEditScreen(foodId: String?, initialBarcode: String? = null, onDone: () -
                 onClick = {
                     val m = per100 ?: return@Button
                     val now = System.currentTimeMillis()
-                    val food = (original ?: Food(name = "", kcal100 = 0.0, protein100 = 0.0, carbs100 = 0.0, fat100 = 0.0, source = "user")).copy(
+                    val food = (original ?: draft?.food ?: Food(name = "", kcal100 = 0.0, protein100 = 0.0, carbs100 = 0.0, fat100 = 0.0, source = "user")).copy(
                         name = name.trim(), brand = brand.trim().ifBlank { null },
                         kcal100 = m.kcal, protein100 = m.protein, carbs100 = m.carbs, fat100 = m.fat,
                         barcode = barcode.trim().ifBlank { null }, isFavourite = favourite, updatedAt = now,
@@ -158,6 +168,7 @@ fun FoodEditScreen(foodId: String?, initialBarcode: String? = null, onDone: () -
                             dao.deleteUnits(food.id)
                             dao.insertUnits(portions)
                         }
+                        onSaved(food.id)
                         onDone()
                     }
                 },

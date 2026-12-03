@@ -160,4 +160,15 @@
     <string name="meal_prefix">Meal: %1$s</string>
     <string name="items_count">%1$d items</string>
     <string name="save_as_meal">Save as meal</string>
+    <string name="scan_barcode">Scan barcode</string>
+    <string name="scan_hint">Point the camera at the barcode</string>
+    <string name="camera_needed">ProFit needs the camera to read barcodes. Photos are not saved.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="search_online">Search Open Food Facts</string>
+    <string name="off_results">From Open Food Facts</string>
+    <string name="off_no_results">Nothing found on Open Food Facts</string>
+    <string name="off_not_found">Open Food Facts doesn\'t know this barcode yet.</string>
+    <string name="off_failed">Couldn\'t reach Open Food Facts. Check your connection.</string>
+    <string name="create_manually">Create food manually</string>
+    <string name="credits">Credits: exercise data and images from free-exercise-db (Unlicense). Food data from Open Food Facts (openfoodfacts.org), licensed ODbL; product images CC BY-SA.</string>
 </resources>

@@ -14,6 +14,7 @@ import io.github.itsmikefan.profit.core.Recipes
 import io.github.itsmikefan.profit.data.DailyTarget
 import io.github.itsmikefan.profit.data.Food
 import io.github.itsmikefan.profit.data.FoodLogEntry
+import io.github.itsmikefan.profit.data.FoodWithUnits
 import io.github.itsmikefan.profit.data.Meal
 import io.github.itsmikefan.profit.data.MealItem
 import io.github.itsmikefan.profit.data.MealWithItems
@@ -53,6 +54,13 @@ class EatViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = (app as ProFitApplication).db.food()
     val today: LocalDate = Program.gymDate(LocalDateTime.now())
     val date = MutableStateFlow(today)
+
+    /** Barcode just read by the scanner, picked up by the add-food screen. */
+    val scanned = MutableStateFlow<String?>(null)
+    /** Open Food Facts result waiting for the user to confirm it on the food editor. */
+    var draft: FoodWithUnits? = null
+    /** Food just saved from the add-food flow, to open its amount picker. */
+    val justSaved = MutableStateFlow<String?>(null)
 
     val log: StateFlow<List<FoodLogEntry>> = date.flatMapLatest { dao.log(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

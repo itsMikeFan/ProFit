@@ -79,5 +79,10 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json) // real org.json; android.jar only has stubs
 }
