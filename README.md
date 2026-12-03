@@ -1,0 +1,6 @@
+# ProFit
+
+Personal Android fitness app: training log for a 12-week Upper/Lower program, food and macro tracking, body weight.
+Native Kotlin + Jetpack Compose, offline-first.
+
+All changes land through pull requests. Every merge to `main` builds a signed APK and publishes it as a GitHub Release; the app checks Releases and updates itself.
