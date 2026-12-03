@@ -9,7 +9,9 @@ import androidx.room.TypeConverters
 @Database(
     entities = [
         Exercise::class, Plan::class, PlanDay::class, PlannedExercise::class, WeekRule::class,
-        WorkoutSession::class, SessionExercise::class, SetEntry::class,
+        WorkoutSession::class, SessionExercise::class, SetEntry::class, ExercisePhoto::class,
+        Food::class, FoodFts::class, FoodUnit::class, Recipe::class, RecipeIngredient::class, Meal::class, MealItem::class,
+        FoodLogEntry::class, DailyTarget::class, BodyWeight::class, BodyMeasure::class, Reminder::class,
     ],
     version = 1,
     exportSchema = true,
