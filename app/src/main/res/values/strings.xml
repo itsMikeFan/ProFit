@@ -176,7 +176,6 @@
     <string name="weight_today">%1$s today</string>
     <string name="weight_last">Last: %1$s</string>
     <string name="log_weight">Log weight</string>
-    <string name="weight_kg">Weight (kg)</string>
     <string name="minus_tenth_kg">Minus 0.1 kg</string>
     <string name="plus_tenth_kg">Plus 0.1 kg</string>
     <string name="weight_chart_legend">Dots: daily weigh-ins. Line: 7-day average. Shaded: target gain of +0.35 to 0.5 kg a week.</string>
