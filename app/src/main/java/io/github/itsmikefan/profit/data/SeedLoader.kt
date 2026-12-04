@@ -28,6 +28,52 @@ object SeedLoader {
         dao.insertExercisesIfMissing(seed.values.toList())
     }
 
+    /**
+     * Puts exercises a newer seed picked for the built-in plan ("replaces" in program.json) into existing installs.
+     * Only slots still as seeded change; a slot the user swapped has a newer updatedAt and stays theirs.
+     * The old exercise becomes an alternative, so the swap button brings it back.
+     */
+    suspend fun upgradeBuiltinPlan(context: Context, db: ProFitDatabase) {
+        val root = JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() })
+        val dao = db.training()
+        val upgrades = planUpgrades(root)
+        val changed = upgradePlanned(dao.plannedExercises(upgrades.map { it.plannedId }), upgrades, System.currentTimeMillis())
+        changed.forEach { dao.updatePlannedExercise(it) }
+    }
+
+    data class SlotUpgrade(val plannedId: String, val from: String, val to: String, val alternatives: List<String>, val note: String?)
+
+    internal fun planUpgrades(root: JSONObject): List<SlotUpgrade> {
+        val p = root.getJSONObject("plan")
+        val planId = builtinId(p.getString("key"))
+        return p.getJSONArray("days").objects().flatMapIndexed { i, d ->
+            d.getJSONArray("exercises").objects().mapIndexedNotNull { j, x ->
+                if (!x.has("replaces")) return@mapIndexedNotNull null
+                SlotUpgrade(
+                    plannedId = "$planId:day$i:$j",
+                    from = builtinId(x.getString("replaces")),
+                    to = builtinId(x.getString("exercise")),
+                    alternatives = x.getJSONArray("alternatives").strings().map(::builtinId),
+                    note = x.optStringOrNull("note"),
+                )
+            }
+        }
+    }
+
+    internal fun upgradePlanned(rows: List<PlannedExercise>, upgrades: List<SlotUpgrade>, now: Long): List<PlannedExercise> {
+        val byId = upgrades.associateBy { it.plannedId }
+        return rows.mapNotNull { row ->
+            val u = byId[row.id] ?: return@mapNotNull null
+            if (row.exerciseId != u.from || row.updatedAt != row.createdAt) return@mapNotNull null
+            row.copy(
+                exerciseId = u.to,
+                alternatives = (u.alternatives + row.alternatives + u.from).distinct() - u.to,
+                note = u.note,
+                updatedAt = now,
+            )
+        }
+    }
+
     private fun exercises(root: JSONObject): List<Exercise> = root.getJSONArray("exercises").objects().map { e ->
         Exercise(
             id = builtinId(e.getString("key")),

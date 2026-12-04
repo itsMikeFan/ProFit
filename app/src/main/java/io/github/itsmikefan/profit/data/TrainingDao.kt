@@ -41,6 +41,9 @@ interface TrainingDao {
     @Update
     suspend fun updatePlannedExercise(item: PlannedExercise)
 
+    @Query("SELECT * FROM PlannedExercise WHERE id IN (:ids)")
+    suspend fun plannedExercises(ids: List<String>): List<PlannedExercise>
+
     @Query("SELECT * FROM Exercise WHERE id = :id")
     fun exercise(id: String): Flow<Exercise?>
 
