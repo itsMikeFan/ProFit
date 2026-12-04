@@ -1,9 +1,6 @@
 package io.github.itsmikefan.profit.feature.session
 
 import android.app.Application
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.itsmikefan.profit.ProFitApplication
@@ -41,7 +38,7 @@ data class Summary(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SessionViewModel(app: Application, private val sessionId: String) : AndroidViewModel(app) {
+class SessionViewModel(private val app: Application, private val sessionId: String) : AndroidViewModel(app) {
     private val profit = app as ProFitApplication
     private val dao = profit.db.sessions()
     private val training = profit.db.training()
@@ -79,44 +76,29 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Rest stopwatch: starts on its own when a set is logged (JOHNNY asked for this on 2026-12-04, replacing
-    // spec 4.5's manual-only timer); the timer button still starts or stops it by hand.
-    var restStartedAt by mutableStateOf<Long?>(null)
-        private set
-    /** Rest measured by the last stop, saved on the next set logged. */
-    var pendingRestSeconds by mutableStateOf<Int?>(null)
-        private set
-    /** The rest guide of the card whose timer is running, e.g. "2–3 min". */
-    var restGuide by mutableStateOf<String?>(null)
-        private set
+    // spec 4.5's manual-only timer). State lives in RestClock so the workout notification can stop it too.
+    val restStartedAt get() = RestClock.startedAt
+    val pendingRestSeconds get() = RestClock.pendingSeconds
+    val restGuide get() = RestClock.guide
 
-    private fun startRest(guide: String?) {
-        restStartedAt = System.currentTimeMillis()
-        restGuide = guide
-        pendingRestSeconds = null
-    }
+    fun toggleRest(guide: String?) = RestClock.toggle(app, guide)
 
-    fun toggleRest(guide: String?) {
-        val started = restStartedAt
-        if (started == null) {
-            startRest(guide)
-        } else {
-            pendingRestSeconds = ((System.currentTimeMillis() - started) / 1000).toInt()
-            restStartedAt = null
+    init {
+        viewModelScope.launch {
+            dao.session(sessionId).collect { s ->
+                if (s != null && s.finishedAt == null) RestClock.open(app, s.id, s.startedAt) else RestClock.close(app, sessionId)
+            }
         }
     }
 
-    /** Rest to store on the set being logged; a running stopwatch is stopped and its time used. */
-    private fun takeRest(): Int? {
-        restStartedAt?.let { toggleRest(null) }
-        return pendingRestSeconds.also { pendingRestSeconds = null }
-    }
+    override fun onCleared() = RestClock.close(app, sessionId)
 
     /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
     suspend fun log(card: SessionCard, values: SetValues, type: String, guide: String?): SetEntry? {
         val date = ui.value?.session?.date ?: return null
-        val rest = takeRest()
+        val rest = RestClock.take(app)
         return repo.logSet(card.exercise.id, card.card.id, date, values.weightKg, values.reps, type, rest)
-            .also { startRest(guide) }
+            .also { RestClock.start(app, guide) }
     }
 
     fun update(set: SetEntry, values: SetValues, type: String) = viewModelScope.launch {

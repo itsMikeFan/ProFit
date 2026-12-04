@@ -1,6 +1,10 @@
 package io.github.itsmikefan.profit.feature.session
 
+import android.Manifest
 import android.app.Application
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +82,7 @@ import io.github.itsmikefan.profit.data.WeekRule
 import io.github.itsmikefan.profit.feature.train.ExerciseThumbnail
 import io.github.itsmikefan.profit.feature.train.Loading
 import io.github.itsmikefan.profit.feature.train.targetText
+import io.github.itsmikefan.profit.reminders.Reminders
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -98,6 +103,13 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
     val deletedText = stringResource(R.string.set_deleted)
     val savedText = stringResource(R.string.set_saved)
     val undoText = stringResource(R.string.undo)
+
+    // Asked once per session screen so the workout notification with the rest timer can show (Android 13+).
+    val context = LocalContext.current
+    val askPost = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) RestClock.refresh(context) }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && !Reminders.canPost(context)) askPost.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     // The screen stays on during a session.
     val view = LocalView.current
@@ -214,8 +226,9 @@ private fun ExerciseCard(
     val c = ui.card
     val ex = c.exercise
     val p = c.planned
-    var extraRows by remember(c.card.id) { mutableStateOf(0) }
-    val rows = maxOf(ui.plannedSets, c.sets.size + (if (c.sets.size >= ui.plannedSets) 1 else 0)) + extraRows
+    // Rows asked for with "Add set"; no empty row appears on its own after the last planned set.
+    var wantedRows by remember(c.card.id) { mutableStateOf(0) }
+    val rows = maxOf(ui.plannedSets, c.sets.size, wantedRows, 1)
     val lastValues = ui.lastTime.map { SetValues(it.weightKg, it.reps) }
     var swapping by remember { mutableStateOf(false) }
 
@@ -284,7 +297,7 @@ private fun ExerciseCard(
                         onDelete = onDelete,
                     )
                 }
-                TextButton(onClick = { extraRows++ }) { Text(stringResource(R.string.add_set)) }
+                TextButton(onClick = { wantedRows = rows + 1 }) { Text(stringResource(R.string.add_set)) }
             }
         }
     }

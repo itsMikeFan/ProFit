@@ -35,6 +35,11 @@
     <string name="finish_workout">Finish workout</string>
     <string name="rest_saved_next">Rest %1$s · saved on your next set</string>
     <string name="stop">Stop</string>
+    <string name="start_rest">Start rest</string>
+    <string name="resting">Resting</string>
+    <string name="rest_target">Target %1$s</string>
+    <string name="workout_in_progress">Workout in progress</string>
+    <string name="workout_channel">Workout and rest timer</string>
     <string name="swap_exercise">Swap exercise</string>
     <string name="swap_title">Swap %1$s</string>
     <string name="search_exercises">Search exercises</string>
