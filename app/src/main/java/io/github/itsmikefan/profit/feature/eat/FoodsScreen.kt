@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -142,7 +142,7 @@ fun FoodEditScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(u.label, { u.label = it }, label = { Text(stringResource(R.string.portion_label)) }, singleLine = true, modifier = Modifier.weight(1.4f))
                 NumberField(stringResource(R.string.grams), u.grams, { u.grams = it }, Modifier.weight(1f))
-                IconButton(onClick = { units.removeAt(i) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                IconButton(onClick = { units.removeAt(i) }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
             }
         }
         TextButton(onClick = { units.add(UnitRow("", "")) }) { Text(stringResource(R.string.add_portion)) }

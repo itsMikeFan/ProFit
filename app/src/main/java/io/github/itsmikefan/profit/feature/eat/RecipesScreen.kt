@@ -14,10 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,7 +60,7 @@ fun RecipesScreen(vm: EatViewModel, onEdit: (String?) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Button(onClick = { onEdit(null) }) { Text(stringResource(R.string.new_recipe)) } }
         items(book.recipes, key = { it.id }) { r ->
-            Card(Modifier.fillMaxWidth().clickable { onEdit(r.id) }) {
+            ProFitCard(Modifier.fillMaxWidth(), onClick = { onEdit(r.id) }) {
                 Column(Modifier.padding(12.dp)) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium)
                     book.totals[r.id]?.let { RecipeLine(it) }
@@ -140,7 +140,7 @@ fun RecipeEditScreen(vm: EatViewModel, recipeId: String?, onDone: () -> Unit) {
             OutlinedTextField(cuisine, { cuisine = it }, label = { Text(stringResource(R.string.cuisine)) }, singleLine = true, modifier = Modifier.weight(1f))
             NumberField(stringResource(R.string.prep_minutes), prep, { prep = it }, Modifier.weight(1f))
         }
-        Card(Modifier.fillMaxWidth()) {
+        ProFitCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 RecipeLine(live)
                 Text(
@@ -154,7 +154,7 @@ fun RecipeEditScreen(vm: EatViewModel, recipeId: String?, onDone: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(r.name, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyMedium)
                 NumberField(stringResource(R.string.grams), r.grams, { r.grams = it }, Modifier.weight(1f))
-                IconButton(onClick = { rows.removeAt(i) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                IconButton(onClick = { rows.removeAt(i) }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
             }
         }
         TextButton(onClick = { picking = true }) { Text(stringResource(R.string.add_ingredient)) }

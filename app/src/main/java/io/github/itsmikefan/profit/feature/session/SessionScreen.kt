@@ -27,12 +27,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -231,7 +231,7 @@ private fun ExerciseCard(
     val lastValues = ui.lastTime.map { SetValues(it.weightKg, it.reps) }
     var swapping by remember { mutableStateOf(false) }
 
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Row {
             if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(MaterialTheme.colorScheme.primary))
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -250,12 +250,12 @@ private fun ExerciseCard(
                     // Only before the first set, so logged sets always belong to the exercise actually done.
                     if (c.sets.isEmpty()) {
                         IconButton(onClick = { swapping = true }) {
-                            Icon(Icons.Filled.SwapHoriz, stringResource(R.string.swap_exercise))
+                            Icon(Icons.Rounded.SwapHoriz, stringResource(R.string.swap_exercise))
                         }
                     }
                     IconButton(onClick = onTimer) {
                         Icon(
-                            Icons.Filled.Timer,
+                            Icons.Rounded.Timer,
                             stringResource(R.string.rest_timer),
                             tint = if (timerRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -455,7 +455,7 @@ private fun SetRow(
             modifier = Modifier.size(48.dp),
             colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = LocalPalette.current.confirmed, contentColor = LocalPalette.current.bgApp)
             else IconButtonDefaults.filledIconButtonColors(),
-        ) { Icon(Icons.Filled.Check, stringResource(R.string.log_set)) }
+        ) { Icon(Icons.Rounded.Check, stringResource(R.string.log_set)) }
     }
 
     keypad?.let { field ->

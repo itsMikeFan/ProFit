@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,13 +91,13 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_day)) }
+                    IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day)) }
                     Text(
                         if (date == vm.today) stringResource(R.string.today) else date.format(DAY),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_day)) }
+                    IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day)) }
                 }
             }
             item { target?.let { TotalsCard(total, it.macros(), week) } }
@@ -112,7 +112,7 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        IconButton(onClick = { onAdd(slot) }) { Icon(Icons.Filled.Add, stringResource(R.string.add_food_to, slotName(slot))) }
+                        IconButton(onClick = { onAdd(slot) }) { Icon(Icons.Rounded.Add, stringResource(R.string.add_food_to, slotName(slot))) }
                     }
                 }
                 items(entries, key = { it.id }) { e ->
@@ -185,7 +185,7 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
 
 @Composable
 private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 val over = total.kcal > target.kcal

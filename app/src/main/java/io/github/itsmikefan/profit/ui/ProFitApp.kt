@@ -9,18 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -65,10 +67,10 @@ import io.github.itsmikefan.profit.update.UpdateSettingsSection
 import io.github.itsmikefan.profit.update.UpdateViewModel
 
 private enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
-    Today("today", R.string.tab_today, Icons.Filled.Today),
-    Train("train", R.string.tab_train, Icons.Filled.FitnessCenter),
-    Eat("eat", R.string.tab_eat, Icons.Filled.Restaurant),
-    Progress("progress", R.string.tab_progress, Icons.Filled.ShowChart),
+    Today("today", R.string.tab_today, Icons.Rounded.Today),
+    Train("train", R.string.tab_train, Icons.Rounded.FitnessCenter),
+    Eat("eat", R.string.tab_eat, Icons.Rounded.Restaurant),
+    Progress("progress", R.string.tab_progress, Icons.Rounded.ShowChart),
 }
 
 private const val SETTINGS = "settings"
@@ -113,18 +115,20 @@ fun ProFitApp(open: String? = null) {
                 })) },
                 navigationIcon = {
                     if (tab == null) IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
                 },
                 actions = {
                     if (tab == Tab.Today) IconButton(onClick = { nav.navigate(SETTINGS) }) {
-                        Icon(Icons.Filled.Settings, stringResource(R.string.settings))
+                        Icon(Icons.Rounded.Settings, stringResource(R.string.settings))
                     }
                 },
             )
         },
         bottomBar = {
-            if (tab != null) NavigationBar {
+            if (tab != null) Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(tonalElevation = 0.dp) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = t == tab,
@@ -137,7 +141,12 @@ fun ProFitApp(open: String? = null) {
                         },
                         icon = { Icon(t.icon, null) },
                         label = { Text(stringResource(t.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
                     )
+                }
                 }
             }
         },

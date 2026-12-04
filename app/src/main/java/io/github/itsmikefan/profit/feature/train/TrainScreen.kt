@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,7 +89,7 @@ private fun WeekStrip(s: PlanState) {
 
 @Composable
 fun DayCard(day: DayWithExercises, rule: WeekRule?, s: PlanState, onExercise: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "${day.day.name} · ${weekdayName(day.day.weekday)}",

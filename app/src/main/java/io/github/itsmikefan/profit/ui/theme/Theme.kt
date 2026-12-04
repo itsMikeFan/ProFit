@@ -59,7 +59,7 @@ fun ProFitTheme(themeId: String, content: @Composable () -> Unit) {
     } else {
         palette.toColorScheme()
     }
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, shapes = ProFitShapes, typography = ProFitType) {
         CompositionLocalProvider(LocalPalette provides palette, content = content)
     }
 }
