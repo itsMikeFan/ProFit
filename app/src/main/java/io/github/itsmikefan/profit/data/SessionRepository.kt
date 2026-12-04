@@ -65,9 +65,22 @@ class SessionRepository(private val db: ProFitDatabase) {
     suspend fun deleteSet(set: SetEntry) = dao.deleteSet(set)
     suspend fun restoreSet(set: SetEntry) = dao.insertSet(set)
 
-    /** Swaps a card to one of its planned alternatives (only before any set is logged on it). */
-    suspend fun swapExercise(card: SessionExercise, exerciseId: String) =
+    /**
+     * Swaps a card to any exercise (only before any set is logged on it, so sets stay under the exercise done).
+     * With [planned] the plan day is changed too, keeping the old exercise as an alternative to swap back to.
+     */
+    suspend fun swapExercise(card: SessionExercise, exerciseId: String, planned: PlannedExercise?) = db.withTransaction {
         dao.updateSessionExercise(card.copy(exerciseId = exerciseId, updatedAt = now()))
+        if (planned != null && planned.exerciseId != exerciseId) {
+            db.training().updatePlannedExercise(
+                planned.copy(
+                    exerciseId = exerciseId,
+                    alternatives = (listOf(planned.exerciseId) + planned.alternatives).distinct() - exerciseId,
+                    updatedAt = now(),
+                )
+            )
+        }
+    }
 
     suspend fun finish(sessionId: String, notes: String?, rating: Int?) {
         val s = dao.sessionNow(sessionId) ?: return

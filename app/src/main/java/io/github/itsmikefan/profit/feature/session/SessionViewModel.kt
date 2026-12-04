@@ -13,6 +13,7 @@ import io.github.itsmikefan.profit.core.Progression
 import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
+import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
@@ -77,7 +78,8 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    // Rest stopwatch: started and stopped only by the user, never by logging a set (spec 4.5).
+    // Rest stopwatch: starts on its own when a set is logged (JOHNNY asked for this on 2026-12-04, replacing
+    // spec 4.5's manual-only timer); the timer button still starts or stops it by hand.
     var restStartedAt by mutableStateOf<Long?>(null)
         private set
     /** Rest measured by the last stop, saved on the next set logged. */
@@ -87,12 +89,16 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
     var restGuide by mutableStateOf<String?>(null)
         private set
 
+    private fun startRest(guide: String?) {
+        restStartedAt = System.currentTimeMillis()
+        restGuide = guide
+        pendingRestSeconds = null
+    }
+
     fun toggleRest(guide: String?) {
         val started = restStartedAt
         if (started == null) {
-            restStartedAt = System.currentTimeMillis()
-            restGuide = guide
-            pendingRestSeconds = null
+            startRest(guide)
         } else {
             pendingRestSeconds = ((System.currentTimeMillis() - started) / 1000).toInt()
             restStartedAt = null
@@ -105,11 +111,12 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
         return pendingRestSeconds.also { pendingRestSeconds = null }
     }
 
-    /** Saves the set and returns it (for Undo). */
-    suspend fun log(card: SessionCard, values: SetValues, type: String): SetEntry? {
+    /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
+    suspend fun log(card: SessionCard, values: SetValues, type: String, guide: String?): SetEntry? {
         val date = ui.value?.session?.date ?: return null
         val rest = takeRest()
         return repo.logSet(card.exercise.id, card.card.id, date, values.weightKg, values.reps, type, rest)
+            .also { startRest(guide) }
     }
 
     fun update(set: SetEntry, values: SetValues, type: String) = viewModelScope.launch {
@@ -118,7 +125,12 @@ class SessionViewModel(app: Application, private val sessionId: String) : Androi
 
     fun delete(set: SetEntry) = viewModelScope.launch { repo.deleteSet(set) }
     fun restore(set: SetEntry) = viewModelScope.launch { repo.restoreSet(set) }
-    fun swap(card: SessionCard, exerciseId: String) = viewModelScope.launch { repo.swapExercise(card.card, exerciseId) }
+    fun swap(card: SessionCard, exerciseId: String, alsoInPlan: Boolean) = viewModelScope.launch {
+        repo.swapExercise(card.card, exerciseId, card.planned.takeIf { alsoInPlan })
+    }
+
+    /** Every exercise, for the swap picker. */
+    val exercises: StateFlow<List<Exercise>> = training.exercises().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     suspend fun summary(): Summary? {
         val u = ui.value ?: return null

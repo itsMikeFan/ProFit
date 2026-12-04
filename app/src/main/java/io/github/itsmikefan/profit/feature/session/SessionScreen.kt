@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -68,6 +71,7 @@ import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
+import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
@@ -86,6 +90,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
     val app = LocalContext.current.applicationContext as Application
     val vm: SessionViewModel = viewModel(key = sessionId) { SessionViewModel(app, sessionId) }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val exercises by vm.exercises.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
@@ -113,12 +118,14 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                 item { Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
             }
             itemsIndexed(u.cards, key = { _, c -> c.card.card.id }) { index, c ->
+                val guide = c.card.planned?.let { p -> restGuide(p.restMinSec, p.restMaxSec) }
                 ExerciseCard(
                     ui = c,
                     rule = u.rule,
+                    exercises = exercises,
                     onLog = { values, type ->
                         scope.launch {
-                            val set = vm.log(c.card, values, type) ?: return@launch
+                            val set = vm.log(c.card, values, type, guide) ?: return@launch
                             val r = snackbar.showSnackbar(savedText, undoText, duration = SnackbarDuration.Short)
                             if (r == SnackbarResult.ActionPerformed) vm.delete(set)
                         }
@@ -140,8 +147,8 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                             if (r == SnackbarResult.ActionPerformed) vm.restore(set)
                         }
                     },
-                    onSwap = { vm.swap(c.card, it) },
-                    onTimer = { vm.toggleRest(c.card.planned?.let { p -> restGuide(p.restMinSec, p.restMaxSec) }) },
+                    onSwap = { id, alsoInPlan -> vm.swap(c.card, id, alsoInPlan) },
+                    onTimer = { vm.toggleRest(guide) },
                     timerRunning = vm.restStartedAt != null,
                     onExercise = onExercise,
                 )
@@ -195,10 +202,11 @@ private fun RestBar(vm: SessionViewModel) {
 private fun ExerciseCard(
     ui: CardUi,
     rule: WeekRule?,
+    exercises: List<Exercise>,
     onLog: (SetValues, String) -> Unit,
     onUpdate: (SetEntry, SetValues, String) -> Unit,
     onDelete: (SetEntry) -> Unit,
-    onSwap: (String) -> Unit,
+    onSwap: (String, Boolean) -> Unit,
     onTimer: () -> Unit,
     timerRunning: Boolean,
     onExercise: (String) -> Unit,
@@ -209,6 +217,7 @@ private fun ExerciseCard(
     var extraRows by remember(c.card.id) { mutableStateOf(0) }
     val rows = maxOf(ui.plannedSets, c.sets.size + (if (c.sets.size >= ui.plannedSets) 1 else 0)) + extraRows
     val lastValues = ui.lastTime.map { SetValues(it.weightKg, it.reps) }
+    var swapping by remember { mutableStateOf(false) }
 
     Card(Modifier.fillMaxWidth()) {
         Row {
@@ -226,9 +235,9 @@ private fun ExerciseCard(
                         }
                         p?.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    if (p != null && p.alternatives.isNotEmpty() && c.sets.isEmpty()) {
-                        val options = listOf(p.exerciseId) + p.alternatives
-                        IconButton(onClick = { onSwap(options[(options.indexOf(ex.id) + 1) % options.size]) }) {
+                    // Only before the first set, so logged sets always belong to the exercise actually done.
+                    if (c.sets.isEmpty()) {
+                        IconButton(onClick = { swapping = true }) {
                             Icon(Icons.Filled.SwapHoriz, stringResource(R.string.swap_exercise))
                         }
                     }
@@ -279,6 +288,74 @@ private fun ExerciseCard(
             }
         }
     }
+    if (swapping) {
+        SwapDialog(
+            current = ex,
+            suggested = p?.let { listOf(it.exerciseId) + it.alternatives }.orEmpty(),
+            exercises = exercises,
+            canSaveToPlan = p != null,
+            onDismiss = { swapping = false },
+            onPick = { id, alsoInPlan -> swapping = false; onSwap(id, alsoInPlan) },
+        )
+    }
+}
+
+/** Pick any exercise to do instead; the plan's own alternatives are listed first. */
+@Composable
+private fun SwapDialog(
+    current: Exercise,
+    suggested: List<String>,
+    exercises: List<Exercise>,
+    canSaveToPlan: Boolean,
+    onDismiss: () -> Unit,
+    onPick: (String, Boolean) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var alsoInPlan by remember { mutableStateOf(false) }
+    val shown = remember(query, exercises) {
+        val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        exercises.filter { e -> e.id != current.id && words.all { w -> e.name.lowercase().contains(w) } }
+            .sortedBy { e -> suggested.indexOf(e.id).let { if (it < 0) Int.MAX_VALUE else it } } // stable: name order kept
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.swap_title, current.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.search_exercises)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (canSaveToPlan) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { alsoInPlan = !alsoInPlan }) {
+                        Checkbox(checked = alsoInPlan, onCheckedChange = { alsoInPlan = it })
+                        Text(stringResource(R.string.swap_keep_in_plan), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(shown, key = { it.id }) { e ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onPick(e.id, alsoInPlan) }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ExerciseThumbnail(e, size = 40.dp)
+                            Column(Modifier.padding(start = 10.dp)) {
+                                Text(e.name, style = MaterialTheme.typography.bodyLarge)
+                                if (e.id in suggested) {
+                                    Text(stringResource(R.string.swap_suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -327,7 +404,11 @@ private fun SetRow(
     ) {
         Box {
             TextButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.width(30.dp)) {
-                Text(typeLabel(type, number), fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal)
+                Text(
+                    typeLabel(type, number),
+                    fontWeight = if (isNext || type == "failure") FontWeight.Bold else FontWeight.Normal,
+                    color = if (type == "failure") MaterialTheme.colorScheme.error else Color.Unspecified,
+                )
             }
             DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                 SET_TYPES.forEach { t ->
@@ -372,10 +453,12 @@ private fun SetRow(
             initial = if (isWeight) Workout.formatKg(values.weightKg) else values.reps.toString(),
             allowDecimal = isWeight,
             sameAsLast = if (isWeight) Workout.formatKg(prefill.weightKg) else prefill.reps.toString(),
+            failure = if (isWeight) null else type == "failure",
             onDismiss = { keypad = null },
-            onDone = { text ->
+            onDone = { text, failure ->
                 values = if (isWeight) values.copy(weightKg = text.toDoubleOrNull() ?: values.weightKg)
                 else values.copy(reps = text.toIntOrNull() ?: values.reps)
+                if (failure == true) type = "failure" else if (failure == false && type == "failure") type = "normal"
                 keypad = null
             },
         )
