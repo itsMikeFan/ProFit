@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
+import io.github.itsmikefan.profit.ui.theme.muscle
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.data.DayWithExercises
 import io.github.itsmikefan.profit.data.PlannedExerciseWithExercise
@@ -80,7 +82,11 @@ private fun WeekStrip(s: PlanState) {
                 Text(
                     if (deload) "D" else "$w",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (w == s.week) colors.onPrimary else colors.onSurfaceVariant,
+                    color = when {
+                        w == s.week -> colors.onPrimary
+                        deload -> LocalPalette.current.caution
+                        else -> colors.onSurfaceVariant
+                    },
                 )
             }
         }
@@ -111,10 +117,14 @@ private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: Pl
         ExerciseThumbnail(item.exercise)
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             val alts = p.alternatives.mapNotNull { s.exercises[it]?.name }
-            Text(
-                (listOf(item.exercise.name) + alts).joinToString(stringResource(R.string.or_separator)),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(LocalPalette.current.muscle(item.exercise.primaryMuscles.firstOrNull())))
+                Text(
+                    (listOf(item.exercise.name) + alts).joinToString(stringResource(R.string.or_separator)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
             Text(targetText(p.sets, p.repMin, p.repMax, p.rirMin, p.rirMax, rule), style = MaterialTheme.typography.bodySmall)
             p.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

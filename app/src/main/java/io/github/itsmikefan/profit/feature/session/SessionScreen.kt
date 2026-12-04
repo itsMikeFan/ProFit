@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.itsmikefan.profit.R
+import androidx.compose.ui.graphics.compositeOver
 import io.github.itsmikefan.profit.ui.theme.LocalPalette
 import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
@@ -195,7 +196,8 @@ private fun RestBar(vm: SessionViewModel) {
             delay(250)
         }
     }
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+    val resting = if (started != null) LocalPalette.current.likely.copy(alpha = 0.18f) else Color.Transparent
+    Surface(color = resting.compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val text = if (started != null) {
                 val elapsed = Workout.formatSeconds((now - started).coerceAtLeast(0) / 1000)
@@ -203,7 +205,7 @@ private fun RestBar(vm: SessionViewModel) {
             } else {
                 stringResource(R.string.rest_saved_next, Workout.formatSeconds(pending!!.toLong()))
             }
-            Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(text, style = if (started != null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (started != null) TextButton(onClick = { vm.toggleRest(null) }) { Text(stringResource(R.string.stop)) }
         }
     }

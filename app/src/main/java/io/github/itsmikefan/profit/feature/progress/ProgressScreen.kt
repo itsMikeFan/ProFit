@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
+import io.github.itsmikefan.profit.ui.theme.muscle
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.feature.body.WeightProgress
@@ -58,8 +60,11 @@ fun ProgressScreen(plan: PlanViewModel, eat: EatViewModel, onSession: (String) -
         items(perMuscle, key = { it.first }) { (muscle, sets) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(muscle, Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
+                val color = LocalPalette.current.muscle(muscle)
                 LinearProgressIndicator(
                     progress = { (sets / SET_TARGET_MAX).toFloat().coerceIn(0f, 1f) },
+                    color = color,
+                    trackColor = color.copy(alpha = 0.2f),
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
                 Text(

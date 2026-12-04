@@ -44,6 +44,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsmikefan.profit.BuildConfig
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
+import androidx.compose.foundation.layout.fillMaxWidth
 import io.github.itsmikefan.profit.feature.eat.AddFoodScreen
 import io.github.itsmikefan.profit.feature.eat.EatScreen
 import io.github.itsmikefan.profit.feature.eat.EatViewModel
@@ -202,12 +204,15 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AppearanceSection()
-        TargetsSection(eat)
-        Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
-        RemindersSection()
-        BackupSection()
-        UpdateSettingsSection(updates)
-        Text(stringResource(R.string.credits), style = MaterialTheme.typography.bodySmall)
+        // One flat card per section; the sections lay out their own content.
+        listOf<@Composable () -> Unit>(
+            { AppearanceSection() },
+            { TargetsSection(eat) },
+            { RemindersSection() },
+            { BackupSection() },
+            { UpdateSettingsSection(updates) },
+        ).forEach { section -> ProFitCard(Modifier.fillMaxWidth()) { Box(Modifier.padding(16.dp)) { section() } } }
+        Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.credits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
