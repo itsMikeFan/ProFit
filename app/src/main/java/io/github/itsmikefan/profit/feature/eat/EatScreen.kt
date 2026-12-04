@@ -46,6 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
+import io.github.itsmikefan.profit.ui.theme.carbs
+import io.github.itsmikefan.profit.ui.theme.fat
+import io.github.itsmikefan.profit.ui.theme.protein
 import io.github.itsmikefan.profit.core.Macros
 import io.github.itsmikefan.profit.core.Nutrition
 import io.github.itsmikefan.profit.data.FoodLogEntry
@@ -53,7 +57,7 @@ import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
 /** Over target shows amber, not red: a bulk often runs over. */
-val Over = Color(0xFFFFA000)
+val Over: Color @Composable get() = LocalPalette.current.caution
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM")
 
 @Composable
@@ -194,12 +198,14 @@ private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Nutrition.fmt(total.kcal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("/ ${Nutrition.fmt(target.kcal)} kcal", style = MaterialTheme.typography.labelSmall)
+                    if (over) Text(stringResource(R.string.over), style = MaterialTheme.typography.labelSmall, color = Over)
                 }
             }
             Column(Modifier.padding(start = 16.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                MacroBar(stringResource(R.string.protein), total.protein, target.protein)
-                MacroBar(stringResource(R.string.carbs), total.carbs, target.carbs)
-                MacroBar(stringResource(R.string.fat), total.fat, target.fat)
+                val palette = LocalPalette.current
+                MacroBar(stringResource(R.string.protein), total.protein, target.protein, palette.protein)
+                MacroBar(stringResource(R.string.carbs), total.carbs, target.carbs, palette.carbs)
+                MacroBar(stringResource(R.string.fat), total.fat, target.fat, palette.fat)
                 week?.let {
                     Text(
                         stringResource(R.string.week_average, Nutrition.fmt(it.kcal), Nutrition.fmt(it.protein)),
@@ -212,15 +218,18 @@ private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
 }
 
 @Composable
-private fun MacroBar(label: String, value: Double, target: Double) {
+private fun MacroBar(label: String, value: Double, target: Double, color: Color) {
     Column {
         Row {
             Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(60.dp))
             Text("${Nutrition.fmt(value)} / ${Nutrition.fmt(target)} g", style = MaterialTheme.typography.labelMedium)
+            // Colour alone isn't enough to signal "over" (and High Contrast's accent is the same yellow).
+            if (value > target) Text(" · " + stringResource(R.string.over), style = MaterialTheme.typography.labelMedium, color = Over)
         }
         LinearProgressIndicator(
             progress = { if (target > 0) (value / target).toFloat().coerceIn(0f, 1f) else 0f },
-            color = if (value > target) Over else MaterialTheme.colorScheme.primary,
+            color = if (value > target) Over else color,
+            trackColor = color.copy(alpha = 0.2f),
             modifier = Modifier.fillMaxWidth(),
         )
     }

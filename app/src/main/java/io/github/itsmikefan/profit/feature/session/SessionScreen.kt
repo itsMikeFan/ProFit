@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
 import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
@@ -86,8 +87,6 @@ import io.github.itsmikefan.profit.reminders.Reminders
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Saved = Color(0xFF2E7D32)
-private val SupersetColor = Color(0xFFFFA000)
 private val SET_TYPES = listOf("normal", "warmup", "drop", "failure")
 
 @Composable
@@ -234,7 +233,7 @@ private fun ExerciseCard(
 
     Card(Modifier.fillMaxWidth()) {
         Row {
-            if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(SupersetColor))
+            if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(MaterialTheme.colorScheme.primary))
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.clickable { onExercise(ex.id) }) { ExerciseThumbnail(ex, size = 48.dp) }
@@ -454,7 +453,7 @@ private fun SetRow(
                 if (saved == null) onLog(values, type) else if (dirty) onUpdate(saved, values, type)
             },
             modifier = Modifier.size(48.dp),
-            colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = Saved, contentColor = Color.White)
+            colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = LocalPalette.current.confirmed, contentColor = LocalPalette.current.bgApp)
             else IconButtonDefaults.filledIconButtonColors(),
         ) { Icon(Icons.Filled.Check, stringResource(R.string.log_set)) }
     }

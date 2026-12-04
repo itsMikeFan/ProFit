@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,7 +105,7 @@ private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: Pl
     val p = item.planned
     Row(Modifier.fillMaxWidth().clickable { onExercise(item.exercise.id) }, verticalAlignment = Alignment.CenterVertically) {
         if (p.supersetGroup != null) {
-            Box(Modifier.size(width = 4.dp, height = 56.dp).background(SupersetColor))
+            Box(Modifier.size(width = 4.dp, height = 56.dp).background(MaterialTheme.colorScheme.primary))
             Box(Modifier.width(6.dp))
         }
         ExerciseThumbnail(item.exercise)
@@ -122,7 +121,6 @@ private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: Pl
     }
 }
 
-private val SupersetColor = Color(0xFFFFA000)
 
 /** "4 × 5–8 @ 2 RIR", with deload weeks halving sets and overriding RIR. */
 fun targetText(sets: Int, repMin: Int, repMax: Int, rirMin: Int, rirMax: Int, rule: WeekRule?): String {

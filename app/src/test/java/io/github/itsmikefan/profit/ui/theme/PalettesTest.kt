@@ -38,3 +38,13 @@ class PalettesTest {
         }
     }
 }
+
+class TokensTest {
+    @Test fun musclesMapToCategories() {
+        val p = Palettes.first()
+        assertEquals(p.map[4], p.muscle("chest"))
+        assertEquals(p.map[0], p.muscle("Lats"))
+        assertEquals(p.map[7], p.muscle(null))
+        assertEquals(p.map[7], p.muscle("something new"))
+    }
+}
