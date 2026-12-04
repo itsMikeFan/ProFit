@@ -45,6 +45,12 @@
     <string name="search_exercises">Search exercises</string>
     <string name="swap_keep_in_plan">Use it on this day from now on</string>
     <string name="swap_suggested">Suggested alternative</string>
+    <string name="search_exercises_hint">Name, muscle or equipment, e.g. \"chest machine\"</string>
+    <string name="no_exercise_found">No match. Tap New exercise to add it.</string>
+    <string name="new_exercise">New exercise</string>
+    <string name="exercise_name">Exercise name</string>
+    <string name="main_muscle">Main muscle</string>
+    <string name="equipment">Equipment</string>
     <string name="reached_failure">Reached failure</string>
     <string name="reached_failure_hint">Couldn\'t do another rep</string>
     <string name="rest_timer">Rest timer</string>

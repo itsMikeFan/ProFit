@@ -107,8 +107,10 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
 
     fun delete(set: SetEntry) = viewModelScope.launch { repo.deleteSet(set) }
     fun restore(set: SetEntry) = viewModelScope.launch { repo.restoreSet(set) }
-    fun swap(card: SessionCard, exerciseId: String, alsoInPlan: Boolean) = viewModelScope.launch {
-        repo.swapExercise(card.card, exerciseId, card.planned.takeIf { alsoInPlan })
+    /** [exercise] may be one the user just made in the swap dialog; it is saved first. */
+    fun swap(card: SessionCard, exercise: Exercise, alsoInPlan: Boolean) = viewModelScope.launch {
+        training.insertExercisesIfMissing(listOf(exercise))
+        repo.swapExercise(card.card, exercise.id, card.planned.takeIf { alsoInPlan })
     }
 
     /** Every exercise, for the swap picker. */

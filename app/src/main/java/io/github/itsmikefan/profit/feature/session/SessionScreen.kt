@@ -12,6 +12,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +27,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -159,7 +163,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                             if (r == SnackbarResult.ActionPerformed) vm.restore(set)
                         }
                     },
-                    onSwap = { id, alsoInPlan -> vm.swap(c.card, id, alsoInPlan) },
+                    onSwap = { e, alsoInPlan -> vm.swap(c.card, e, alsoInPlan) },
                     onTimer = { vm.toggleRest(guide) },
                     timerRunning = vm.restStartedAt != null,
                     onExercise = onExercise,
@@ -219,7 +223,7 @@ private fun ExerciseCard(
     onLog: (SetValues, String) -> Unit,
     onUpdate: (SetEntry, SetValues, String) -> Unit,
     onDelete: (SetEntry) -> Unit,
-    onSwap: (String, Boolean) -> Unit,
+    onSwap: (Exercise, Boolean) -> Unit,
     onTimer: () -> Unit,
     timerRunning: Boolean,
     onExercise: (String) -> Unit,
@@ -309,12 +313,12 @@ private fun ExerciseCard(
             exercises = exercises,
             canSaveToPlan = p != null,
             onDismiss = { swapping = false },
-            onPick = { id, alsoInPlan -> swapping = false; onSwap(id, alsoInPlan) },
+            onPick = { e, alsoInPlan -> swapping = false; onSwap(e, alsoInPlan) },
         )
     }
 }
 
-/** Pick any exercise to do instead; the plan's own alternatives are listed first. */
+/** Pick any exercise to do instead: the plan's alternatives first, then ones for the same muscles. Or make a new one. */
 @Composable
 private fun SwapDialog(
     current: Exercise,
@@ -322,14 +326,32 @@ private fun SwapDialog(
     exercises: List<Exercise>,
     canSaveToPlan: Boolean,
     onDismiss: () -> Unit,
-    onPick: (String, Boolean) -> Unit,
+    onPick: (Exercise, Boolean) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var alsoInPlan by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
     val shown = remember(query, exercises) {
         val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        exercises.filter { e -> e.id != current.id && words.all { w -> e.name.lowercase().contains(w) } }
-            .sortedBy { e -> suggested.indexOf(e.id).let { if (it < 0) Int.MAX_VALUE else it } } // stable: name order kept
+        val mainMuscle = current.primaryMuscles.firstOrNull()
+        exercises.filter { e -> e.id != current.id && words.all { w -> e.searchText().contains(w) } }
+            .sortedBy { e ->
+                val i = suggested.indexOf(e.id)
+                when {
+                    i >= 0 -> i
+                    e.primaryMuscles.firstOrNull() == mainMuscle -> suggested.size
+                    else -> suggested.size + 1
+                }
+            } // stable: name order kept within each group
+    }
+    if (creating) {
+        NewExerciseDialog(
+            initialName = query.trim().replaceFirstChar { it.uppercase() },
+            initialMuscle = current.primaryMuscles.firstOrNull(),
+            onDismiss = { creating = false },
+            onCreate = { onPick(it, alsoInPlan) },
+        )
+        return
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -340,6 +362,7 @@ private fun SwapDialog(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text(stringResource(R.string.search_exercises)) },
+                    supportingText = { Text(stringResource(R.string.search_exercises_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -352,7 +375,7 @@ private fun SwapDialog(
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
                     items(shown, key = { it.id }) { e ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { onPick(e.id, alsoInPlan) }.padding(vertical = 6.dp),
+                            Modifier.fillMaxWidth().clickable { onPick(e, alsoInPlan) }.padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ExerciseThumbnail(e, size = 40.dp)
@@ -360,14 +383,79 @@ private fun SwapDialog(
                                 Text(e.name, style = MaterialTheme.typography.bodyLarge)
                                 if (e.id in suggested) {
                                     Text(stringResource(R.string.swap_suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    Text(
+                                        (e.primaryMuscles.take(1) + e.equipment).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
                     }
+                    if (shown.isEmpty()) item {
+                        Text(stringResource(R.string.no_exercise_found), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
+                    }
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = { TextButton(onClick = { creating = true }) { Text(stringResource(R.string.new_exercise)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun Exercise.searchText() = (listOf(name, equipment) + primaryMuscles).joinToString(" ").lowercase()
+
+private val MUSCLES = listOf(
+    "chest", "lats", "middle back", "lower back", "traps", "shoulders", "biceps", "triceps", "forearms",
+    "quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors", "abdominals",
+)
+private val EQUIPMENT = listOf("machine", "cable", "barbell", "dumbbell", "body only", "other")
+
+/** A user-made exercise: name, main muscle and equipment. History, swap and progress treat it like a built-in one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NewExerciseDialog(initialName: String, initialMuscle: String?, onDismiss: () -> Unit, onCreate: (Exercise) -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    var muscle by remember { mutableStateOf(initialMuscle?.takeIf { it in MUSCLES } ?: MUSCLES.first()) }
+    var equipment by remember { mutableStateOf(EQUIPMENT.first()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_exercise)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.exercise_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.main_muscle), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MUSCLES.forEach { m -> FilterChip(muscle == m, onClick = { muscle = m }, label = { Text(m) }) }
+                }
+                Text(stringResource(R.string.equipment), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    EQUIPMENT.forEach { q -> FilterChip(equipment == q, onClick = { equipment = q }, label = { Text(q) }) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = {
+                    onCreate(
+                        Exercise(
+                            name = name.trim(), primaryMuscles = listOf(muscle), secondaryMuscles = emptyList(),
+                            equipment = equipment, category = "strength", instructions = emptyList(), images = emptyList(),
+                            incrementKg = when (equipment) { "machine" -> 5.0; "dumbbell" -> 2.0; else -> 2.5 },
+                            isUnilateral = false, isBodyweight = equipment == "body only", source = "user", datasetId = null,
+                        )
+                    )
+                },
+            ) { Text(stringResource(R.string.save)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
