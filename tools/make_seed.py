@@ -250,25 +250,28 @@ for key, name, did, inc, bw, uni in EX:
         "instructions": src["instructions"], "images": src["images"],
         "incrementKg": inc, "isBodyweight": bool(bw), "isUnilateral": bool(uni)})
 
-def ex(key, sets, reps, rir, alts=(), superset=None, note=None):
+# replaces: the exercise this slot held in an earlier seed; existing installs swap it in once (SeedLoader.upgradeBuiltinPlan).
+def ex(key, sets, reps, rir, alts=(), superset=None, note=None, replaces=None):
     lo, hi = reps; rl, rh = rir
-    return {"exercise": key, "sets": sets, "repMin": lo, "repMax": hi, "rirMin": rl, "rirMax": rh,
-            "alternatives": list(alts), "superset": superset, "note": note}
+    e = {"exercise": key, "sets": sets, "repMin": lo, "repMax": hi, "rirMin": rl, "rirMax": rh,
+         "alternatives": list(alts), "superset": superset, "note": note}
+    if replaces: e["replaces"] = replaces
+    return e
 days = [
  ("Upper A", 1, [ex("bench",4,(5,8),(2,2)), ex("chest_supported_row",4,(6,10),(1,2), note="Machine or T-bar"),
    ex("incline_db_press",3,(8,12),(1,2)), ex("lat_pulldown",3,(8,12),(1,1), note="Wide or neutral grip"),
-   ex("cable_lateral_raise",3,(12,20),(0,1)), ex("overhead_cable_triceps",3,(10,15),(0,1)), ex("incline_db_curl",3,(10,15),(0,1))]),
+   ex("single_arm_cable_lateral",3,(12,20),(0,1), alts=["cable_lateral_raise"], note="Reps per arm. Cable from behind, start with the arm across your body", replaces="cable_lateral_raise"), ex("overhead_cable_triceps",3,(10,15),(0,1)), ex("incline_db_curl",3,(10,15),(0,1))]),
  ("Lower A", 2, [ex("back_squat",4,(5,8),(2,2)), ex("rdl",3,(6,10),(2,2)), ex("leg_press",3,(10,15),(1,1)),
    ex("seated_leg_curl",3,(10,15),(0,1)), ex("standing_calf_raise",4,(10,15),(0,1), note="2 s pause at the bottom"),
    ex("cable_crunch",3,(10,15),(1,1))]),
  ("Upper B", 4, [ex("db_shoulder_press",3,(6,10),(2,2)), ex("pull_up",3,(6,10),(1,2), note="Weighted once 10+ is easy, or assisted"),
    ex("machine_chest_press",3,(8,12),(0,1)), ex("seated_cable_row",3,(10,12),(1,1)),
    ex("pec_deck",2,(12,15),(0,0), alts=["cable_fly"]), ex("machine_lateral_raise",3,(12,20),(0,0)),
-   ex("reverse_pec_deck",2,(15,20),(0,0), note="Rear delts"), ex("ez_curl",3,(8,12),(0,1), superset="A"),
+   ex("reverse_pec_deck",2,(15,20),(0,0), note="Rear delts"), ex("machine_preacher_curl",3,(8,12),(0,1), alts=["preacher_curl", "ez_curl"], superset="A", note="Let the arms go almost straight at the bottom", replaces="ez_curl"),
    ex("triceps_pushdown",3,(8,12),(0,1), superset="A")]),
  ("Lower B", 5, [ex("hack_squat",3,(6,10),(2,2), alts=["front_squat"]), ex("hip_thrust",3,(8,12),(1,2)),
-   ex("bulgarian_split_squat",3,(8,12),(1,2), note="Reps per leg"), ex("lying_leg_curl",3,(10,15),(0,1)),
-   ex("leg_extension",3,(12,15),(0,0)), ex("seated_calf_raise",3,(12,20),(0,0)), ex("hanging_leg_raise",3,(10,15),(1,1))]),
+   ex("bulgarian_split_squat",3,(8,12),(1,2), note="Reps per leg"), ex("seated_leg_curl",3,(10,15),(0,1), alts=["lying_leg_curl"], note="Lean forward a little for a deeper stretch", replaces="lying_leg_curl"),
+   ex("leg_extension",3,(12,15),(0,0)), ex("leg_press_calf_raise",3,(12,20),(0,0), alts=["seated_calf_raise"], note="Knees straight, 2 s pause at the bottom", replaces="seated_calf_raise"), ex("hanging_leg_raise",3,(10,15),(1,1))]),
 ]
 plan = {"key": "upper_lower_12", "name": "Upper/Lower 12-week", "weeks": 12,
   "warmup": "5 min bike or incline walk, then ramp-up sets on the first lift: 50% x 8, 70% x 5, 85% x 3.",
