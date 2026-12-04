@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -52,7 +52,7 @@ fun WeightCard() {
     var open by remember { mutableStateOf(false) }
     val today = Program.gymDate(LocalDateTime.now())
     val last = weights.lastOrNull()
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.body_weight), style = MaterialTheme.typography.titleSmall)

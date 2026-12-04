@@ -39,7 +39,8 @@ object Backup {
         }
     }
 
-    suspend fun export(db: ProFitDatabase, out: OutputStream) = withContext(Dispatchers.IO) {
+    /** [settings] holds app preferences (e.g. the theme) that live outside the database. */
+    suspend fun export(db: ProFitDatabase, out: OutputStream, settings: JSONObject = JSONObject()) = withContext(Dispatchers.IO) {
         val sql = db.openHelper.readableDatabase
         val tables = JSONObject()
         TABLES.forEach { t ->
@@ -58,6 +59,7 @@ object Backup {
             .put("schema", sql.version)
             .put("exportedAt", System.currentTimeMillis())
             .put("tables", tables)
+            .put("settings", settings)
         out.bufferedWriter().use { it.write(json.toString()) }
     }
 

@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
+import io.github.itsmikefan.profit.ui.theme.carbs
+import io.github.itsmikefan.profit.ui.theme.fat
+import io.github.itsmikefan.profit.ui.theme.protein
 import io.github.itsmikefan.profit.core.Macros
 import io.github.itsmikefan.profit.core.Nutrition
 import io.github.itsmikefan.profit.data.FoodLogEntry
@@ -53,7 +57,7 @@ import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
 /** Over target shows amber, not red: a bulk often runs over. */
-val Over = Color(0xFFFFA000)
+val Over: Color @Composable get() = LocalPalette.current.caution
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM")
 
 @Composable
@@ -87,13 +91,13 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_day)) }
+                    IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day)) }
                     Text(
                         if (date == vm.today) stringResource(R.string.today) else date.format(DAY),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_day)) }
+                    IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day)) }
                 }
             }
             item { target?.let { TotalsCard(total, it.macros(), week) } }
@@ -108,7 +112,7 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        IconButton(onClick = { onAdd(slot) }) { Icon(Icons.Filled.Add, stringResource(R.string.add_food_to, slotName(slot))) }
+                        IconButton(onClick = { onAdd(slot) }) { Icon(Icons.Rounded.Add, stringResource(R.string.add_food_to, slotName(slot))) }
                     }
                 }
                 items(entries, key = { it.id }) { e ->
@@ -181,7 +185,7 @@ fun EatScreen(vm: EatViewModel, onAdd: (slot: String) -> Unit, onFoods: () -> Un
 
 @Composable
 private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 val over = total.kcal > target.kcal
@@ -194,12 +198,14 @@ private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Nutrition.fmt(total.kcal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("/ ${Nutrition.fmt(target.kcal)} kcal", style = MaterialTheme.typography.labelSmall)
+                    if (over) Text(stringResource(R.string.over), style = MaterialTheme.typography.labelSmall, color = Over)
                 }
             }
             Column(Modifier.padding(start = 16.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                MacroBar(stringResource(R.string.protein), total.protein, target.protein)
-                MacroBar(stringResource(R.string.carbs), total.carbs, target.carbs)
-                MacroBar(stringResource(R.string.fat), total.fat, target.fat)
+                val palette = LocalPalette.current
+                MacroBar(stringResource(R.string.protein), total.protein, target.protein, palette.protein)
+                MacroBar(stringResource(R.string.carbs), total.carbs, target.carbs, palette.carbs)
+                MacroBar(stringResource(R.string.fat), total.fat, target.fat, palette.fat)
                 week?.let {
                     Text(
                         stringResource(R.string.week_average, Nutrition.fmt(it.kcal), Nutrition.fmt(it.protein)),
@@ -212,15 +218,18 @@ private fun TotalsCard(total: Macros, target: Macros, week: Macros?) {
 }
 
 @Composable
-private fun MacroBar(label: String, value: Double, target: Double) {
+private fun MacroBar(label: String, value: Double, target: Double, color: Color) {
     Column {
         Row {
             Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(60.dp))
             Text("${Nutrition.fmt(value)} / ${Nutrition.fmt(target)} g", style = MaterialTheme.typography.labelMedium)
+            // Colour alone isn't enough to signal "over" (and High Contrast's accent is the same yellow).
+            if (value > target) Text(" · " + stringResource(R.string.over), style = MaterialTheme.typography.labelMedium, color = Over)
         }
         LinearProgressIndicator(
             progress = { if (target > 0) (value / target).toFloat().coerceIn(0f, 1f) else 0f },
-            color = if (value > target) Over else MaterialTheme.colorScheme.primary,
+            color = if (value > target) Over else color,
+            trackColor = color.copy(alpha = 0.2f),
             modifier = Modifier.fillMaxWidth(),
         )
     }

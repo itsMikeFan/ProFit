@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,12 +25,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
+import io.github.itsmikefan.profit.ui.theme.muscle
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.data.DayWithExercises
 import io.github.itsmikefan.profit.data.PlannedExerciseWithExercise
@@ -81,7 +82,11 @@ private fun WeekStrip(s: PlanState) {
                 Text(
                     if (deload) "D" else "$w",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (w == s.week) colors.onPrimary else colors.onSurfaceVariant,
+                    color = when {
+                        w == s.week -> colors.onPrimary
+                        deload -> LocalPalette.current.caution
+                        else -> colors.onSurfaceVariant
+                    },
                 )
             }
         }
@@ -90,7 +95,7 @@ private fun WeekStrip(s: PlanState) {
 
 @Composable
 fun DayCard(day: DayWithExercises, rule: WeekRule?, s: PlanState, onExercise: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "${day.day.name} · ${weekdayName(day.day.weekday)}",
@@ -106,23 +111,26 @@ private fun PlannedRow(item: PlannedExerciseWithExercise, rule: WeekRule?, s: Pl
     val p = item.planned
     Row(Modifier.fillMaxWidth().clickable { onExercise(item.exercise.id) }, verticalAlignment = Alignment.CenterVertically) {
         if (p.supersetGroup != null) {
-            Box(Modifier.size(width = 4.dp, height = 56.dp).background(SupersetColor))
+            Box(Modifier.size(width = 4.dp, height = 56.dp).background(MaterialTheme.colorScheme.primary))
             Box(Modifier.width(6.dp))
         }
         ExerciseThumbnail(item.exercise)
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             val alts = p.alternatives.mapNotNull { s.exercises[it]?.name }
-            Text(
-                (listOf(item.exercise.name) + alts).joinToString(stringResource(R.string.or_separator)),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(LocalPalette.current.muscle(item.exercise.primaryMuscles.firstOrNull())))
+                Text(
+                    (listOf(item.exercise.name) + alts).joinToString(stringResource(R.string.or_separator)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
             Text(targetText(p.sets, p.repMin, p.repMax, p.rirMin, p.rirMax, rule), style = MaterialTheme.typography.bodySmall)
             p.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
 
-private val SupersetColor = Color(0xFFFFA000)
 
 /** "4 × 5–8 @ 2 RIR", with deload weeks halving sets and overriding RIR. */
 fun targetText(sets: Int, repMin: Int, repMax: Int, rirMin: Int, rirMax: Int, rule: WeekRule?): String {

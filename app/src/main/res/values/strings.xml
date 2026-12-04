@@ -218,4 +218,11 @@
     <string name="import_modes">Merge keeps your data and adds or updates rows from the file. Replace deletes everything here first.</string>
     <string name="import_merge">Merge</string>
     <string name="import_replace">Replace all</string>
+    <string name="over">over</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">Match system</string>
+    <string name="theme_dynamic">Wallpaper colours</string>
+    <string name="theme_light_dark">Light or dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

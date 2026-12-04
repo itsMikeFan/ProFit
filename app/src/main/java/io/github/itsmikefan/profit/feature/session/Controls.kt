@@ -15,9 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -61,7 +61,7 @@ fun Stepper(
     // the number shrinks to fit instead of being cut off ("12" showed as "1", "BW+5" as "BW").
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(onClick = onMinus, modifier = Modifier.size(40.dp)) { Icon(Icons.Filled.Remove, minusLabel) }
+            FilledTonalIconButton(onClick = onMinus, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Remove, minusLabel) }
             Box(
                 Modifier.weight(1f).height(48.dp).clickable(onClick = onTapValue).padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center,
@@ -79,7 +79,7 @@ fun Stepper(
                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
                 )
             }
-            FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(40.dp)) { Icon(Icons.Filled.Add, plusLabel) }
+            FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Add, plusLabel) }
         }
     }
 }
@@ -144,7 +144,7 @@ fun KeypadSheet(
                             enabled = key != "." || allowDecimal,
                             modifier = Modifier.weight(1f).height(56.dp),
                         ) {
-                            if (key == "<") Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.delete))
+                            if (key == "<") Icon(Icons.AutoMirrored.Rounded.Backspace, stringResource(R.string.delete))
                             else Text(key, style = MaterialTheme.typography.titleLarge)
                         }
                     }

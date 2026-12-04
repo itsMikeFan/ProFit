@@ -24,6 +24,7 @@ import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.data.Backup
 import io.github.itsmikefan.profit.reminders.Reminders
+import io.github.itsmikefan.profit.ui.theme.ThemeStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,7 +56,7 @@ fun BackupSection() {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         attempt {
-            context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it) } ?: error("Can't write there")
+            context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it, JSONObject().put("theme", ThemeStore.state(context).value)) } ?: error("Can't write there")
             context.getString(R.string.backup_exported)
         }
     }
@@ -88,6 +89,7 @@ fun BackupSection() {
             pending = null
             attempt {
                 Backup.import(db, p.json, replace)
+                p.json.optJSONObject("settings")?.optString("theme")?.takeIf(ThemeStore::isKnown)?.let { ThemeStore.set(context, it) }
                 Reminders.scheduleAll(context)
                 context.getString(R.string.backup_imported)
             }

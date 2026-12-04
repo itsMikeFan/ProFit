@@ -27,12 +27,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.itsmikefan.profit.R
+import androidx.compose.ui.graphics.compositeOver
+import io.github.itsmikefan.profit.ui.theme.LocalPalette
 import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
@@ -86,8 +88,6 @@ import io.github.itsmikefan.profit.reminders.Reminders
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Saved = Color(0xFF2E7D32)
-private val SupersetColor = Color(0xFFFFA000)
 private val SET_TYPES = listOf("normal", "warmup", "drop", "failure")
 
 @Composable
@@ -196,7 +196,8 @@ private fun RestBar(vm: SessionViewModel) {
             delay(250)
         }
     }
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+    val resting = if (started != null) LocalPalette.current.likely.copy(alpha = 0.18f) else Color.Transparent
+    Surface(color = resting.compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val text = if (started != null) {
                 val elapsed = Workout.formatSeconds((now - started).coerceAtLeast(0) / 1000)
@@ -204,7 +205,7 @@ private fun RestBar(vm: SessionViewModel) {
             } else {
                 stringResource(R.string.rest_saved_next, Workout.formatSeconds(pending!!.toLong()))
             }
-            Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(text, style = if (started != null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (started != null) TextButton(onClick = { vm.toggleRest(null) }) { Text(stringResource(R.string.stop)) }
         }
     }
@@ -232,9 +233,9 @@ private fun ExerciseCard(
     val lastValues = ui.lastTime.map { SetValues(it.weightKg, it.reps) }
     var swapping by remember { mutableStateOf(false) }
 
-    Card(Modifier.fillMaxWidth()) {
+    ProFitCard(Modifier.fillMaxWidth()) {
         Row {
-            if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(SupersetColor))
+            if (p?.supersetGroup != null) Box(Modifier.width(6.dp).height(48.dp).background(MaterialTheme.colorScheme.primary))
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.clickable { onExercise(ex.id) }) { ExerciseThumbnail(ex, size = 48.dp) }
@@ -251,12 +252,12 @@ private fun ExerciseCard(
                     // Only before the first set, so logged sets always belong to the exercise actually done.
                     if (c.sets.isEmpty()) {
                         IconButton(onClick = { swapping = true }) {
-                            Icon(Icons.Filled.SwapHoriz, stringResource(R.string.swap_exercise))
+                            Icon(Icons.Rounded.SwapHoriz, stringResource(R.string.swap_exercise))
                         }
                     }
                     IconButton(onClick = onTimer) {
                         Icon(
-                            Icons.Filled.Timer,
+                            Icons.Rounded.Timer,
                             stringResource(R.string.rest_timer),
                             tint = if (timerRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -454,9 +455,9 @@ private fun SetRow(
                 if (saved == null) onLog(values, type) else if (dirty) onUpdate(saved, values, type)
             },
             modifier = Modifier.size(48.dp),
-            colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = Saved, contentColor = Color.White)
+            colors = if (saved != null && !dirty) IconButtonDefaults.filledIconButtonColors(containerColor = LocalPalette.current.confirmed, contentColor = LocalPalette.current.bgApp)
             else IconButtonDefaults.filledIconButtonColors(),
-        ) { Icon(Icons.Filled.Check, stringResource(R.string.log_set)) }
+        ) { Icon(Icons.Rounded.Check, stringResource(R.string.log_set)) }
     }
 
     keypad?.let { field ->
