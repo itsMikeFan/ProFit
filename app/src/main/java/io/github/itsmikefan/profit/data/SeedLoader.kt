@@ -12,6 +12,7 @@ object SeedLoader {
     /**
      * Brings built-in exercise text and photos up to date with the bundled seed on existing installs.
      * Only content fields change, so ids, history and user settings like the increment stay as they are.
+     * Exercises added to the seed since the last version are inserted.
      */
     suspend fun refreshBuiltinExercises(context: Context, db: ProFitDatabase) {
         val dao = db.training()
@@ -24,6 +25,7 @@ object SeedLoader {
             ).takeIf { it.instructions != old.instructions || it.images != old.images || it.primaryMuscles != old.primaryMuscles }
         }
         if (changed.isNotEmpty()) dao.updateExercises(changed)
+        dao.insertExercisesIfMissing(seed.values.toList())
     }
 
     private fun exercises(root: JSONObject): List<Exercise> = root.getJSONArray("exercises").objects().map { e ->

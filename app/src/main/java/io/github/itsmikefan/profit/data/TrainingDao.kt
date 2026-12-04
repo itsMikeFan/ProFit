@@ -47,6 +47,10 @@ interface TrainingDao {
     @Insert
     suspend fun insertExercises(items: List<Exercise>)
 
+    /** New built-ins from an updated seed, or a user-made exercise; existing rows are left alone. */
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertExercisesIfMissing(items: List<Exercise>)
+
     @Query("SELECT * FROM Exercise WHERE source = 'builtin'")
     suspend fun builtinExercises(): List<Exercise>
 
