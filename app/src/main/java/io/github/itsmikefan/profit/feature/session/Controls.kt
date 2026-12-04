@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -25,7 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -79,7 +84,10 @@ fun Stepper(
     }
 }
 
-/** Compact numeric keypad in a bottom sheet. */
+/**
+ * Compact numeric keypad in a bottom sheet. With [failure] non-null (reps) it also shows a
+ * "reached failure" switch; [onDone] gets its value, or null when it isn't shown.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeypadSheet(
@@ -87,10 +95,12 @@ fun KeypadSheet(
     initial: String,
     allowDecimal: Boolean,
     sameAsLast: String?,
+    failure: Boolean? = null,
     onDismiss: () -> Unit,
-    onDone: (String) -> Unit,
+    onDone: (String, Boolean?) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
+    var toFailure by remember { mutableStateOf(failure) }
     var fresh by remember { mutableStateOf(true) }
     fun type(c: String) {
         val base = if (fresh) "" else value
@@ -98,8 +108,12 @@ fun KeypadSheet(
         if (c == "." && (!allowDecimal || base.contains('.'))) return
         if (base.length < 6) value = base + c
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Fully expanded: half-open, the Done row sat under the screen edge and had to be dragged up.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
                 value.ifEmpty { "0" },
@@ -107,6 +121,18 @@ fun KeypadSheet(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
             )
+            toFailure?.let { on ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { toFailure = !on },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.reached_failure), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.reached_failure_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = on, onCheckedChange = { toFailure = it })
+                }
+            }
             val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "<"))
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,13 +150,16 @@ fun KeypadSheet(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (sameAsLast != null) {
-                    OutlinedButton(onClick = { value = sameAsLast; fresh = false }, modifier = Modifier.weight(1f).height(56.dp)) {
-                        Text(stringResource(R.string.same_as_last))
-                    }
+            if (sameAsLast != null) {
+                OutlinedButton(onClick = { value = sameAsLast; fresh = false }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Text(stringResource(R.string.same_as_last))
                 }
-                Button(onClick = { onDone(value) }, modifier = Modifier.weight(1f).height(56.dp)) {
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(56.dp)) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(onClick = { onDone(value, toFailure) }, modifier = Modifier.weight(1f).height(56.dp)) {
                     Text(stringResource(R.string.done))
                 }
             }

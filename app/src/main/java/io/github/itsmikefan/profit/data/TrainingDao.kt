@@ -38,6 +38,9 @@ interface TrainingDao {
     @Query("SELECT * FROM Exercise ORDER BY name")
     fun exercises(): Flow<List<Exercise>>
 
+    @Update
+    suspend fun updatePlannedExercise(item: PlannedExercise)
+
     @Query("SELECT * FROM Exercise WHERE id = :id")
     fun exercise(id: String): Flow<Exercise?>
 

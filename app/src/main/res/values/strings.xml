@@ -36,6 +36,12 @@
     <string name="rest_saved_next">Rest %1$s · saved on your next set</string>
     <string name="stop">Stop</string>
     <string name="swap_exercise">Swap exercise</string>
+    <string name="swap_title">Swap %1$s</string>
+    <string name="search_exercises">Search exercises</string>
+    <string name="swap_keep_in_plan">Use it on this day from now on</string>
+    <string name="swap_suggested">Suggested alternative</string>
+    <string name="reached_failure">Reached failure</string>
+    <string name="reached_failure_hint">Couldn\'t do another rep</string>
     <string name="rest_timer">Rest timer</string>
     <string name="last_time">Last (%1$s): %2$s</string>
     <string name="add_set">+ Set</string>
