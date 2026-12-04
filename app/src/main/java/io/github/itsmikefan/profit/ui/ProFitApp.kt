@@ -53,6 +53,7 @@ import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.scan.ScanScreen
+import io.github.itsmikefan.profit.feature.settings.AppearanceSection
 import io.github.itsmikefan.profit.feature.settings.BackupSection
 import io.github.itsmikefan.profit.feature.settings.RemindersSection
 import io.github.itsmikefan.profit.feature.session.SessionScreen
@@ -192,6 +193,7 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        AppearanceSection()
         TargetsSection(eat)
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
         RemindersSection()
