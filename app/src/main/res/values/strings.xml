@@ -23,6 +23,13 @@
     <string name="or_separator">" or "</string>
     <string name="today">Today</string>
     <string name="next_workout">Week %1$d · %2$s · %3$s</string>
+    <string name="week_of_round">Week %1$d · round %2$d, week %3$d of %4$d</string>
+    <string name="rest_day">Rest day</string>
+    <string name="rest_day_body">Nothing scheduled today. Next up: %1$s on %2$s.</string>
+    <string name="train_anyway">Train %1$s today instead</string>
+    <string name="delete_workout">Delete workout</string>
+    <string name="delete_workout_title">Delete this workout?</string>
+    <string name="delete_workout_body">Removes the workout and its %1$d logged sets from your history, stats and progression. This can\'t be undone.</string>
     <string name="no_workout_scheduled">No workout scheduled this week.</string>
     <string name="warmup">Warm-up: %1$s</string>
     <string name="workout">Workout</string>

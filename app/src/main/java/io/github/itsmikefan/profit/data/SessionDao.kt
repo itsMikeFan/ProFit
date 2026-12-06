@@ -46,6 +46,10 @@ interface SessionDao {
     @Update
     suspend fun updateSession(session: WorkoutSession)
 
+    /** Its cards and sets go with it (foreign keys cascade), so stats and history forget it. */
+    @Query("DELETE FROM WorkoutSession WHERE id = :id")
+    suspend fun deleteSession(id: String)
+
     @Transaction
     @Query("SELECT * FROM SessionExercise WHERE sessionId = :sessionId ORDER BY position")
     fun cards(sessionId: String): Flow<List<SessionCard>>

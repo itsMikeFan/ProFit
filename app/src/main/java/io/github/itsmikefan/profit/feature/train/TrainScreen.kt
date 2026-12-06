@@ -51,7 +51,11 @@ fun TrainScreen(vm: PlanViewModel, onExercise: (String) -> Unit) {
     ) {
         item {
             Text(s.plan.name, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.week_of, s.week, s.plan.weeks), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (s.round > 1) stringResource(R.string.week_of_round, s.week, s.round, s.blockWeek, s.plan.weeks)
+                else stringResource(R.string.week_of, s.week, s.plan.weeks),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         item { WeekStrip(s) }
         s.rule?.message?.let { msg -> item { Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) } }
@@ -68,11 +72,12 @@ fun Loading() {
 private fun WeekStrip(s: PlanState) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         (1..s.plan.weeks).forEach { w ->
+            // The strip shows the current round of the block.
             val deload = s.ruleFor(w)?.type == "deload"
             val colors = MaterialTheme.colorScheme
             val bg = when {
-                w == s.week -> colors.primary
-                w < s.week -> colors.primaryContainer
+                w == s.blockWeek -> colors.primary
+                w < s.blockWeek -> colors.primaryContainer
                 else -> colors.surfaceVariant
             }
             Box(
@@ -83,7 +88,7 @@ private fun WeekStrip(s: PlanState) {
                     if (deload) "D" else "$w",
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
-                        w == s.week -> colors.onPrimary
+                        w == s.blockWeek -> colors.onPrimary
                         deload -> LocalPalette.current.caution
                         else -> colors.onSurfaceVariant
                     },

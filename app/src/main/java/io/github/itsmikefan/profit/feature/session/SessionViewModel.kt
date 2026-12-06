@@ -14,6 +14,7 @@ import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
+import io.github.itsmikefan.profit.data.forWeek
 import io.github.itsmikefan.profit.data.WorkoutSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,7 +51,7 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     private suspend fun history(exerciseId: String, session: WorkoutSession, rules: List<WeekRule>): List<PastSession> =
         historyCache.getOrPut(exerciseId) {
             dao.setsWithWeek(exerciseId, session.date)
-                .filter { row -> rules.none { it.type == "deload" && row.planId == it.planId && row.weekNumber in it.weekFrom..it.weekTo } }
+                .filterNot { row -> row.planId == session.planId && row.weekNumber?.let { rules.forWeek(it)?.type } == "deload" }
                 .groupBy { it.set.sessionExerciseId } // keeps newest-first order of first appearance
                 .values.map { rows -> PastSession(rows.map { SetValues(it.set.weightKg, it.set.reps) }) }
         }
@@ -59,7 +60,7 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
         if (session == null) return@flatMapLatest flowOf<SessionUi?>(null)
         val rules = session.planId?.let { training.weekRules(it) } ?: flowOf(emptyList())
         combine(dao.cards(sessionId), rules) { cards, r -> cards to r }.mapLatest<Pair<List<SessionCard>, List<WeekRule>>, SessionUi?> { (cards, r) ->
-            val rule = session.weekNumber?.let { w -> r.firstOrNull { w in it.weekFrom..it.weekTo } }
+            val rule = session.weekNumber?.let { r.forWeek(it) }
             SessionUi(
                 session = session,
                 rule = rule,
@@ -141,6 +142,11 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
             volumeKg = Workout.volume(all),
             records = records,
         )
+    }
+
+    fun deleteSession(done: () -> Unit) = viewModelScope.launch {
+        repo.deleteSession(sessionId)
+        done()
     }
 
     fun finish(notes: String, rating: Int?, done: () -> Unit) = viewModelScope.launch {

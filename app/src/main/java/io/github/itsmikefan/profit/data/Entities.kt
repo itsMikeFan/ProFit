@@ -2,6 +2,7 @@ package io.github.itsmikefan.profit.data
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import io.github.itsmikefan.profit.core.Program
 import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -105,6 +106,16 @@ data class WeekRule(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
 )
+
+/**
+ * The rule for program [week], repeating the block after its last week (with 12 weeks, 13 is week 1 again).
+ * From the second round on the "learn" weeks act as normal weeks: working weights are already known.
+ */
+fun List<WeekRule>.forWeek(week: Int): WeekRule? {
+    val length = maxOfOrNull { it.weekTo } ?: return null
+    val w = Program.blockWeek(week, length)
+    return firstOrNull { w in it.weekFrom..it.weekTo }?.takeUnless { week > length && it.type == "learn" }
+}
 
 @Entity(indices = [Index(value = ["date", "sequence"], unique = true)])
 data class WorkoutSession(

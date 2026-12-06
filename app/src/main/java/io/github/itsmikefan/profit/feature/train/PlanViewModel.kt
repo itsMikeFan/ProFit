@@ -10,6 +10,7 @@ import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.Plan
 import io.github.itsmikefan.profit.data.WeekRule
 import io.github.itsmikefan.profit.data.WorkoutSession
+import io.github.itsmikefan.profit.data.forWeek
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,11 @@ data class PlanState(
 ) {
     val rule: WeekRule? get() = ruleFor(week)
     val next: Pair<DayWithExercises, LocalDate>? get() = Program.nextScheduled(days, today) { it.day.weekday }
-    fun ruleFor(week: Int): WeekRule? = rules.firstOrNull { week in it.weekFrom..it.weekTo }
+    fun ruleFor(week: Int): WeekRule? = rules.forWeek(week)
+    /** Program week a given date falls in (the next workout can be in next week). */
+    fun weekOf(date: LocalDate): Int = Program.weekNumber(plan.startDate, date)
+    val blockWeek: Int get() = Program.blockWeek(week, plan.weeks)
+    val round: Int get() = Program.round(week, plan.weeks)
 }
 
 /** Active plan, shared by the Today and Train tabs. Emits null until the seed is loaded. */
@@ -54,7 +59,7 @@ class PlanViewModel(app: Application) : AndroidViewModel(app) {
             PlanState(
                 plan = plan,
                 today = today,
-                week = Program.weekNumber(plan.startDate, today, plan.weeks),
+                week = Program.weekNumber(plan.startDate, today),
                 rules = rules,
                 days = days.map { d -> d.copy(exercises = d.exercises.sortedBy { it.planned.position }) },
                 exercises = exercises.associateBy { it.id },

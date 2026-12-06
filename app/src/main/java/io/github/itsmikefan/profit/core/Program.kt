@@ -12,9 +12,15 @@ object Program {
     fun gymDate(now: LocalDateTime, dayStartHour: Int = 4): LocalDate =
         if (now.hour < dayStartHour) now.toLocalDate().minusDays(1) else now.toLocalDate()
 
-    /** 1-based program week for [today], clamped to the plan length. */
-    fun weekNumber(start: LocalDate, today: LocalDate, weeks: Int): Int =
-        (Math.floorDiv(ChronoUnit.DAYS.between(start, today), 7L) + 1).toInt().coerceIn(1, weeks)
+    /** 1-based week since the plan started. Keeps counting past the plan length (week 13, 14, …). */
+    fun weekNumber(start: LocalDate, today: LocalDate): Int =
+        (Math.floorDiv(ChronoUnit.DAYS.between(start, today), 7L) + 1).toInt().coerceAtLeast(1)
+
+    /** Position of [week] inside the repeating block: with 12 weeks, week 13 is block week 1 again. */
+    fun blockWeek(week: Int, weeks: Int): Int = if (weeks < 1) week else (week - 1) % weeks + 1
+
+    /** Which run through the block [week] is in, from 1. */
+    fun round(week: Int, weeks: Int): Int = if (weeks < 1) 1 else (week - 1) / weeks + 1
 
     /** Monday of the week containing [date]; new plans start there so week 1 lines up with Mon–Sun. */
     fun weekStart(date: LocalDate): LocalDate = date.with(DayOfWeek.MONDAY)
