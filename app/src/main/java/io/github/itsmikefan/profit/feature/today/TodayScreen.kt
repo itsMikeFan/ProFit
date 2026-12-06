@@ -24,6 +24,7 @@ import io.github.itsmikefan.profit.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
@@ -53,16 +54,25 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: 
             Text(stringResource(R.string.no_workout_scheduled), style = MaterialTheme.typography.titleMedium)
             return@Column
         }
-        val (day, date) = next
-        val whenText = if (date == s.today) stringResource(R.string.today) else weekdayName(date.dayOfWeek.value)
+        val (nextDay, nextDate) = next
+        val current = todaySession
+        if (nextDate != s.today && current == null) {
+            RestDayCard(nextDay.day.name, weekdayName(nextDate.dayOfWeek.value)) { scope.launch { onOpenSession(vm.start(s, nextDay)) } }
+            DayCard(nextDay, s.ruleFor(s.weekOf(nextDate)), s, onExercise)
+            return@Column
+        }
+        // A session already open today (even on a rest day) wins over the next scheduled day.
+        val day = current?.dayId?.let { id -> s.days.firstOrNull { it.day.id == id } } ?: nextDay
+        val week = current?.weekNumber ?: s.week
+        val rule = s.ruleFor(week)
         ProFitCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    stringResource(R.string.next_workout, s.week, day.day.name, whenText),
+                    stringResource(R.string.next_workout, week, day.day.name, stringResource(R.string.today)),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                s.rule?.message?.let {
-                    val deload = s.rule?.type == "deload"
+                rule?.message?.let {
+                    val deload = rule.type == "deload"
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (deload) Icon(Icons.Rounded.Info, null, tint = LocalPalette.current.caution, modifier = Modifier.size(18.dp))
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = if (deload) LocalPalette.current.caution else Color.Unspecified)
@@ -71,7 +81,6 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: 
                 s.plan.warmupNote?.let {
                     Text(stringResource(R.string.warmup, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                val current = todaySession
                 when {
                     current == null -> Button(
                         onClick = { scope.launch { onOpenSession(vm.start(s, day)) } },
@@ -88,6 +97,23 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: 
                 }
             }
         }
-        DayCard(day, s.rule, s, onExercise)
+        DayCard(day, rule, s, onExercise)
+    }
+}
+
+/** Shown on days with nothing scheduled, so Sunday does not offer Monday's workout as today's. */
+@Composable
+private fun RestDayCard(nextName: String, nextWhen: String, onTrainAnyway: () -> Unit) {
+    ProFitCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.rest_day), style = MaterialTheme.typography.headlineSmall)
+            }
+            Text(stringResource(R.string.rest_day_body, nextName, nextWhen), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onTrainAnyway, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text(stringResource(R.string.train_anyway, nextName))
+            }
+        }
     }
 }

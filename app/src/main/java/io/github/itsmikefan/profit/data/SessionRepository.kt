@@ -87,5 +87,7 @@ class SessionRepository(private val db: ProFitDatabase) {
         dao.updateSession(s.copy(finishedAt = now(), notes = notes?.ifBlank { null }, rating = rating, updatedAt = now()))
     }
 
+    suspend fun deleteSession(sessionId: String) = dao.deleteSession(sessionId)
+
     private fun now() = System.currentTimeMillis()
 }

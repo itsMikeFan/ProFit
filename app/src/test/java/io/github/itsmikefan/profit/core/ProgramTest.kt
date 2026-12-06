@@ -17,12 +17,23 @@ class ProgramTest {
     }
 
     @Test
-    fun weekNumberCountsFromStartAndClamps() {
-        assertEquals(1, Program.weekNumber(monday, monday, 12))
-        assertEquals(1, Program.weekNumber(monday, monday.plusDays(6), 12))
-        assertEquals(2, Program.weekNumber(monday, monday.plusDays(7), 12))
-        assertEquals(12, Program.weekNumber(monday, monday.plusWeeks(30), 12))
-        assertEquals(1, Program.weekNumber(monday, monday.minusDays(3), 12))
+    fun weekNumberKeepsCountingPastThePlan() {
+        assertEquals(1, Program.weekNumber(monday, monday))
+        assertEquals(1, Program.weekNumber(monday, monday.plusDays(6)))
+        assertEquals(2, Program.weekNumber(monday, monday.plusDays(7)))
+        assertEquals(31, Program.weekNumber(monday, monday.plusWeeks(30)))
+        assertEquals(1, Program.weekNumber(monday, monday.minusDays(3)))
+    }
+
+    @Test
+    fun blockWeekAndRoundRepeatTheBlock() {
+        assertEquals(1, Program.blockWeek(1, 12))
+        assertEquals(12, Program.blockWeek(12, 12))
+        assertEquals(1, Program.blockWeek(13, 12))
+        assertEquals(7, Program.blockWeek(19, 12))
+        assertEquals(1, Program.round(12, 12))
+        assertEquals(2, Program.round(13, 12))
+        assertEquals(3, Program.round(25, 12))
     }
 
     @Test

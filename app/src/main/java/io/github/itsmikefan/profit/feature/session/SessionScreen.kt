@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -104,6 +105,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     var summary by remember { mutableStateOf<Summary?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val deletedText = stringResource(R.string.set_deleted)
     val savedText = stringResource(R.string.set_saved)
     val undoText = stringResource(R.string.undo)
@@ -169,17 +171,36 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                     onExercise = onExercise,
                 )
             }
-            item {
+            item { Column {
                 Button(
                     onClick = { scope.launch { summary = vm.summary() } },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) { Text(stringResource(R.string.finish_workout)) }
-            }
+                TextButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.delete_workout)) }
+            } }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             SnackbarHost(snackbar)
             RestBar(vm)
         }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_workout_title)) },
+            text = { Text(stringResource(R.string.delete_workout_body, u.cards.sumOf { c -> c.card.sets.size })) },
+            confirmButton = {
+                TextButton(
+                    onClick = { confirmDelete = false; vm.deleteSession(onFinished) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     summary?.let { s -> FinishDialog(s, onDismiss = { summary = null }, onSave = { notes, rating -> vm.finish(notes, rating, onFinished) }) }
 }
