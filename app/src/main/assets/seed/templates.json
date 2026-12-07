@@ -517,6 +517,13 @@
    "avoidIf": [],
    "technical": false
   },
+  "plate_loaded_incline_press": {
+   "needs": [
+    "machines"
+   ],
+   "avoidIf": [],
+   "technical": false
+  },
   "seated_dip_machine": {
    "needs": [
     "machines"
@@ -550,6 +557,13 @@
    "technical": false
   },
   "machine_row": {
+   "needs": [
+    "machines"
+   ],
+   "avoidIf": [],
+   "technical": false
+  },
+  "plate_loaded_row": {
    "needs": [
     "machines"
    ],

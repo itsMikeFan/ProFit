@@ -89,6 +89,30 @@ data class PlannedExercise(
     val updatedAt: Long = createdAt,
 )
 
+/** true for barbells, dumbbells and kettlebells, false for machines and cables, null for bodyweight and the rest. */
+fun isFreeWeight(equipment: String): Boolean? = when (equipment) {
+    "barbell", "dumbbell", "e-z curl bar", "kettlebells" -> true
+    "machine", "cable" -> false
+    else -> null
+}
+
+/**
+ * Targets for this slot when [to] is done instead of [from] (JOHNNY asked 2026-12-07). Only a swap between
+ * free weights and machines/cables changes them: free weights stop further from failure (RIR 2–3) with 2 fewer reps,
+ * machines and cables can go to RIR 0–1 with 2 more. Sets stay, since the muscle still needs the same volume.
+ */
+fun PlannedExercise.targetsFor(from: Exercise?, to: Exercise): PlannedExercise {
+    val wasFree = from?.let { isFreeWeight(it.equipment) } ?: return this
+    val free = isFreeWeight(to.equipment) ?: return this
+    if (free == wasFree) return this
+    return if (free) {
+        val lo = (repMin - 2).coerceAtLeast(3)
+        copy(repMin = lo, repMax = (repMax - 2).coerceAtLeast(lo), rirMin = maxOf(rirMin, 2), rirMax = maxOf(rirMax, 3))
+    } else {
+        copy(repMin = repMin + 2, repMax = repMax + 2, rirMin = minOf(rirMin, 0), rirMax = minOf(rirMax, 1))
+    }
+}
+
 @Entity(
     foreignKeys = [ForeignKey(entity = Plan::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("planId")],

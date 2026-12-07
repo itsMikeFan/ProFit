@@ -20,9 +20,9 @@ object SeedLoader {
         val changed = dao.builtinExercises().mapNotNull { old ->
             val new = seed[old.id] ?: return@mapNotNull null
             old.copy(
-                primaryMuscles = new.primaryMuscles, secondaryMuscles = new.secondaryMuscles, equipment = new.equipment,
+                name = new.name, primaryMuscles = new.primaryMuscles, secondaryMuscles = new.secondaryMuscles, equipment = new.equipment,
                 instructions = new.instructions, images = new.images, updatedAt = System.currentTimeMillis(),
-            ).takeIf { it.instructions != old.instructions || it.images != old.images || it.primaryMuscles != old.primaryMuscles }
+            ).takeIf { it.name != old.name || it.instructions != old.instructions || it.images != old.images || it.primaryMuscles != old.primaryMuscles }
         }
         if (changed.isNotEmpty()) dao.updateExercises(changed)
         dao.insertExercisesIfMissing(seed.values.toList())
