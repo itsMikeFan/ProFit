@@ -15,11 +15,13 @@ import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
 import io.github.itsmikefan.profit.data.forWeek
+import io.github.itsmikefan.profit.data.targetsFor
 import io.github.itsmikefan.profit.data.WorkoutSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
@@ -46,6 +48,8 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     private val repo = profit.sessions
     private val lastTimeCache = mutableMapOf<String, List<SetEntry>>()
     private val historyCache = mutableMapOf<String, List<PastSession>>()
+    private val exerciseCache = mutableMapOf<String, Exercise?>()
+    private suspend fun exerciseById(id: String) = exerciseCache.getOrPut(id) { training.exercise(id).first() }
 
     /** Past working sessions of an exercise, newest first, without deload weeks. */
     private suspend fun history(exerciseId: String, session: WorkoutSession, rules: List<WeekRule>): List<PastSession> =
@@ -66,11 +70,13 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
                 rule = rule,
                 cards = cards.map { c ->
                     val last = lastTimeCache.getOrPut(c.exercise.id) { dao.lastTime(c.exercise.id, session.date) }
-                    val planned = c.planned?.let { p -> rule?.let { Program.setsForWeek(p.sets, it.setFactor) } ?: p.sets } ?: 0
-                    val suggestion = c.planned?.let { p ->
+                    // A swapped card shows targets for what is done now (free weight vs machine), not what the plan names.
+                    val targets = c.planned?.let { it.targetsFor(exerciseById(it.exerciseId), c.exercise) }
+                    val planned = targets?.let { p -> rule?.let { Program.setsForWeek(p.sets, it.setFactor) } ?: p.sets } ?: 0
+                    val suggestion = targets?.let { p ->
                         Progression.suggest(history(c.exercise.id, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
                     }
-                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }), last, planned, suggestion)
+                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion)
                 },
             )
         }
@@ -111,7 +117,9 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     /** [exercise] may be one the user just made in the swap dialog; it is saved first. */
     fun swap(card: SessionCard, exercise: Exercise, alsoInPlan: Boolean) = viewModelScope.launch {
         training.insertExercisesIfMissing(listOf(exercise))
-        repo.swapExercise(card.card, exercise.id, card.planned.takeIf { alsoInPlan })
+        // card.planned holds the shown targets; the plan gets new ones worked out from the saved slot.
+        val slot = card.planned?.takeIf { alsoInPlan }?.let { training.plannedExercises(listOf(it.id)).firstOrNull() }
+        repo.swapExercise(card.card, exercise.id, slot?.targetsFor(exerciseById(slot.exerciseId), exercise))
     }
 
     /** Every exercise, for the swap picker. */
