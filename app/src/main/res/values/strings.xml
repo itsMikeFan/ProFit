@@ -48,6 +48,8 @@
     <string name="workout_in_progress">Workout in progress</string>
     <string name="workout_channel">Workout and rest timer</string>
     <string name="swap_exercise">Swap exercise</string>
+    <string name="loading_pin">Pin-loaded</string>
+    <string name="loading_plate">Plate-loaded</string>
     <string name="swap_title">Swap %1$s</string>
     <string name="search_exercises">Search exercises</string>
     <string name="swap_keep_in_plan">Use it on this day from now on</string>

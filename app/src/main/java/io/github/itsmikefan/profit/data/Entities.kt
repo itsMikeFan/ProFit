@@ -174,6 +174,8 @@ data class SessionExercise(
     val position: Int,
     /** Snapshot link to the plan slot this card came from; null for added exercises. */
     val plannedExerciseId: String? = null,
+    /** [MachineLoading.PIN] or [MachineLoading.PLATE] picked on this card; null means the default ([MachineLoading.cardDefault]). Schema v2. */
+    val loading: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
 )
@@ -197,6 +199,8 @@ data class SetEntry(
     val reps: Int,
     val rir: Int? = null,
     val restSeconds: Int? = null,
+    /** Pin- or plate-loaded for machines (history, suggestions and PRs are per loading); null otherwise. Schema v2. */
+    val loading: String? = null,
     val loggedAt: Long = System.currentTimeMillis(),
     val createdAt: Long = loggedAt,
     val updatedAt: Long = loggedAt,

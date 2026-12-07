@@ -83,6 +83,7 @@ import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.Exercise
+import io.github.itsmikefan.profit.data.MachineLoading
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
@@ -143,7 +144,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                     exercises = exercises,
                     onLog = { values, type ->
                         scope.launch {
-                            val set = vm.log(c.card, values, type, guide) ?: return@launch
+                            val set = vm.log(c, values, type, guide) ?: return@launch
                             val r = snackbar.showSnackbar(savedText, undoText, duration = SnackbarDuration.Short)
                             if (r == SnackbarResult.ActionPerformed) vm.delete(set)
                         }
@@ -166,6 +167,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                         }
                     },
                     onSwap = { e, alsoInPlan -> vm.swap(c.card, e, alsoInPlan) },
+                    onLoading = { vm.setLoading(c.card, it) },
                     onTimer = { vm.toggleRest(guide) },
                     timerRunning = vm.restStartedAt != null,
                     onExercise = onExercise,
@@ -245,6 +247,7 @@ private fun ExerciseCard(
     onUpdate: (SetEntry, SetValues, String) -> Unit,
     onDelete: (SetEntry) -> Unit,
     onSwap: (Exercise, Boolean) -> Unit,
+    onLoading: (String) -> Unit,
     onTimer: () -> Unit,
     timerRunning: Boolean,
     onExercise: (String) -> Unit,
@@ -273,6 +276,7 @@ private fun ExerciseCard(
                             )
                         }
                         p?.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        ui.loading?.let { current -> LoadingChips(current, onLoading) }
                     }
                     // Only before the first set, so logged sets always belong to the exercise actually done.
                     if (c.sets.isEmpty()) {
@@ -638,4 +642,14 @@ private fun FinishDialog(s: Summary, onDismiss: () -> Unit, onSave: (String, Int
         confirmButton = { Button(onClick = { onSave(notes, rating) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_training)) } },
     )
+}
+
+/** Pin- or plate-loaded machine; switching changes last time, the suggestion and PRs to that loading's history. */
+@Composable
+fun LoadingChips(current: String, onPick: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(MachineLoading.PIN to R.string.loading_pin, MachineLoading.PLATE to R.string.loading_plate).forEach { (value, label) ->
+            FilterChip(selected = current == value, onClick = { if (current != value) onPick(value) }, label = { Text(stringResource(label)) })
+        }
+    }
 }
