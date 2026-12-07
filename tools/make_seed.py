@@ -173,6 +173,9 @@ EX += [
  ("ab_wheel","Ab wheel rollout","Ab_Roller",2.5,1,0),
  ("decline_crunch","Decline crunch","Decline_Crunch",2.5,1,0),
  ("russian_twist","Russian twist","Russian_Twist",2,1,0),
+ # Home-gym gaps for the quiz's dumbbells-only preset
+ ("nordic_curl","Nordic curl","Natural_Glute_Ham_Raise",2.5,1,0),
+ ("db_calf_raise","Standing dumbbell calf raise","Standing_Dumbbell_Calf_Raise",2,0,0),
 ]
 # The dataset tags a few of these with an odd main muscle.
 MUSCLE_FIX = {"Cable_Hip_Adduction": ["adductors"], "Trap_Bar_Deadlift": ["glutes", "quadriceps"]}
@@ -285,3 +288,131 @@ plan = {"key": "upper_lower_12", "name": "Upper/Lower 12-week", "weeks": 12,
     {"weekFrom":12,"weekTo":12,"type":"deload","setFactor":0.5,"rirOverride":"3–4","message":"Deload and review the block."},
   ]}
 json.dump({"exercises": exercises, "plan": plan}, open(sys.argv[2], "w"), indent=1, ensure_ascii=False)
+
+# ---- Templates for the onboarding quiz (seed/templates.json, next to program.json).
+# A slot names a movement pattern; the app fills it with the first candidate the person's equipment
+# and injuries allow (core/PlanBuilder.kt). Volume per muscle is counted from the pattern's muscle map.
+PATTERNS = {
+ "squat": ({"quads": 1, "glutes": 0.5}, None, "back_squat hack_squat leg_press pendulum_squat smith_squat belt_squat goblet_squat"),
+ "hinge": ({"hamstrings": 1, "glutes": 1, "lower_back": 0.5}, None, "rdl db_rdl smith_rdl cable_pull_through back_extension"),
+ "horizontal_press": ({"chest": 1, "triceps": 0.5, "front_delts": 0.5}, None, "bench db_bench machine_chest_press smith_bench push_up"),
+ "incline_press": ({"chest": 1, "front_delts": 0.5, "triceps": 0.5}, "horizontal_press", "incline_db_press incline_machine_press smith_incline_bench incline_bench"),
+ "vertical_press": ({"front_delts": 1, "side_delts": 0.5, "triceps": 0.5}, None, "db_shoulder_press machine_shoulder_press overhead_press smith_shoulder_press cable_shoulder_press"),
+ "horizontal_pull": ({"back": 1, "biceps": 0.5, "rear_delts": 0.5}, None, "chest_supported_row seated_cable_row machine_row chest_supported_db_row db_row inverted_row"),
+ "vertical_pull": ({"back": 1, "biceps": 0.5}, None, "lat_pulldown pull_up machine_lat_pulldown close_grip_pulldown chin_up db_pullover"),
+ "single_leg": ({"quads": 1, "glutes": 1}, "squat", "bulgarian_split_squat smith_split_squat db_lunge step_up"),
+ "knee_flexion": ({"hamstrings": 1}, "hinge", "seated_leg_curl lying_leg_curl standing_leg_curl glute_ham_raise nordic_curl"),
+ "knee_extension": ({"quads": 1}, None, "leg_extension single_leg_extension sissy_squat"),
+ "hip_extension": ({"glutes": 1, "hamstrings": 0.5}, "hinge", "hip_thrust hip_thrust_machine glute_bridge"),
+ "calf": ({"calves": 1}, None, "standing_calf_raise leg_press_calf_raise seated_calf_raise smith_calf_raise calf_press_machine db_calf_raise"),
+ "lateral_raise": ({"side_delts": 1}, None, "single_arm_cable_lateral machine_lateral_raise cable_lateral_raise db_lateral_raise"),
+ "rear_delt": ({"rear_delts": 1}, None, "reverse_pec_deck face_pull cable_rear_delt_fly db_rear_delt_fly"),
+ "fly": ({"chest": 1}, "horizontal_press", "pec_deck cable_fly db_fly low_cable_fly"),
+ "biceps": ({"biceps": 1}, None, "incline_db_curl cable_curl ez_curl db_curl machine_preacher_curl hammer_curl"),
+ "triceps": ({"triceps": 1}, None, "overhead_cable_triceps triceps_pushdown rope_pushdown skull_crusher db_overhead_triceps machine_triceps_extension"),
+ "core": ({"abs": 1}, None, "cable_crunch hanging_leg_raise ab_crunch_machine captains_chair decline_crunch"),
+}
+# Equipment items match the quiz checklist: barbell rack bench dumbbells ez_bar cable machines smith pullup_bar dip_station kettlebell
+EQUIP_DEFAULT = {"machine": ["machines"], "cable": ["cable"], "dumbbell": ["dumbbells"], "barbell": ["barbell"],
+                 "e-z curl bar": ["ez_bar"], "kettlebells": ["kettlebell"], "body only": [], "other": []}
+NEEDS = {
+ "bench": ["barbell", "rack", "bench"], "incline_bench": ["barbell", "rack", "bench"],
+ "back_squat": ["barbell", "rack"], "front_squat": ["barbell", "rack"], "overhead_press": ["barbell", "rack"],
+ "inverted_row": ["barbell", "rack"], "hip_thrust": ["barbell", "bench"], "glute_bridge": ["barbell"],
+ "db_bench": ["dumbbells", "bench"], "incline_db_press": ["dumbbells", "bench"], "db_shoulder_press": ["dumbbells", "bench"],
+ "chest_supported_db_row": ["dumbbells", "bench"], "db_row": ["dumbbells", "bench"], "db_fly": ["dumbbells", "bench"],
+ "db_pullover": ["dumbbells", "bench"], "incline_db_curl": ["dumbbells", "bench"], "bulgarian_split_squat": ["dumbbells", "bench"],
+ "step_up": ["dumbbells", "bench"], "db_rear_delt_fly": ["dumbbells", "bench"],
+ "pull_up": ["pullup_bar"], "chin_up": ["pullup_bar"], "hanging_leg_raise": ["pullup_bar"], "dips": ["dip_station"],
+ "captains_chair": ["machines"], "back_extension": ["machines"], "glute_ham_raise": ["machines"],
+ "skull_crusher": ["ez_bar", "bench"], "decline_crunch": ["bench"], "goblet_squat": ["dumbbells"], "sissy_squat": [],
+ "preacher_curl": ["ez_bar", "bench"], "front_squat": ["barbell", "rack"],
+}
+AVOID = {
+ "shoulder": "bench incline_bench smith_bench smith_incline_bench dips overhead_press db_shoulder_press machine_shoulder_press smith_shoulder_press cable_shoulder_press db_fly db_pullover",
+ "elbow": "skull_crusher overhead_cable_triceps db_overhead_triceps",
+ "wrist": "push_up barbell_curl front_squat skull_crusher",
+ "lower_back": "back_squat front_squat rdl db_rdl smith_rdl good_morning barbell_row t_bar_row back_extension",
+ "knee": "back_squat front_squat hack_squat pendulum_squat smith_squat sissy_squat leg_extension single_leg_extension bulgarian_split_squat smith_split_squat db_lunge step_up nordic_curl",
+ "hip": "bulgarian_split_squat smith_split_squat db_lunge step_up",
+}
+TECHNICAL = set("back_squat front_squat rdl overhead_press barbell_row".split())
+by_key = {e["key"]: e for e in exercises}
+for pat, (_, _, cands) in PATTERNS.items():
+    for k in cands.split(): assert k in by_key, k + " is not in the library"
+tags = {}
+for k, e in by_key.items():
+        tags[k] = {"needs": NEEDS[k] if k in NEEDS else ["smith"] if k.startswith("smith_") else EQUIP_DEFAULT[e["equipment"]],
+                   "avoidIf": sorted(j for j, ks in AVOID.items() if k in ks.split()), "technical": k in TECHNICAL}
+for k in [x["exercise"] for d in plan["days"] for x in d["exercises"]]:
+    assert k in tags, k + " (in the built-in plan) needs a pattern"
+
+# Default reps, RIR and rest per slot role; [repMin, repMax, rirMin, rirMax].
+ROLES = {
+ "main": {"beginner": [8, 12, 2, 3], "intermediate": [5, 8, 2, 2], "rest": [120, 180]},
+ "compound": {"beginner": [8, 12, 2, 2], "intermediate": [8, 12, 1, 2], "rest": [120, 180]},
+ "isolation": {"beginner": [10, 15, 1, 2], "intermediate": [10, 15, 0, 1], "rest": [90, 120]},
+ "small": {"beginner": [12, 20, 1, 2], "intermediate": [12, 20, 0, 1], "rest": [60, 90]},
+}
+BLOCKS = {
+ 8: [{"weekFrom": 1, "weekTo": 2, "type": "learn", "setFactor": 1.0, "rirOverride": None, "message": "Stop at 2–3 RIR and find your working weights."},
+     {"weekFrom": 3, "weekTo": 7, "type": "normal", "setFactor": 1.0, "rirOverride": None, "message": None},
+     {"weekFrom": 8, "weekTo": 8, "type": "deload", "setFactor": 0.5, "rirOverride": "3–4", "message": "Deload: half the sets, same weights."}],
+ 12: plan["weekRules"],
+}
+SMALL = {"lateral_raise", "rear_delt", "calf", "core"}
+def slot(spec, main=False):
+    pat, sets = spec.split(":")[:2]
+    prefer = spec.split(":")[2] if spec.count(":") == 2 else None
+    role = "main" if main else "small" if pat in SMALL else "isolation" if pat in {"knee_flexion", "knee_extension", "fly", "biceps", "triceps"} else "compound"
+    return {"pattern": pat, "role": role, "sets": int(sets), **({"prefer": prefer} if prefer else {})}
+def day(name, specs):
+    s = specs.split()
+    return {"name": name, "slots": [slot(x, main=(i == 0)) for i, x in enumerate(s)]}
+PATTERN_OF = {k: p for p, (_, _, c) in PATTERNS.items() for k in c.split()}
+# JOHNNY's plan as slots: same exercises, sets, reps, RIR, rest, supersets and notes.
+ul4_i_days = [{"name": d["name"], "slots": [{"pattern": PATTERN_OF[x["exercise"]], "role": "main" if i == 0 else "compound",
+    "sets": x["sets"], "prefer": x["exercise"], "reps": [x["repMin"], x["repMax"]], "rir": [x["rirMin"], x["rirMax"]],
+    "rest": [x["restMinSec"], x["restMaxSec"]], "superset": x["superset"], "note": x["note"], "alts": x["alternatives"]}
+    for i, x in enumerate(d["exercises"])]} for d in plan["days"]]
+warm = "5 min bike or brisk walk, then 2–3 lighter ramp-up sets on the first lift."
+T = lambda key, name, level, weeks, days: {"key": key, "version": 1, "name": name, "level": level, "weeks": weeks, "warmup": warm, "days": days}
+TEMPLATES = [
+ T("fb2", "Full body 2-day", "both", 8, [
+   day("Full body A", "squat:3:leg_press horizontal_press:3:machine_chest_press horizontal_pull:3:seated_cable_row knee_flexion:2 lateral_raise:2 biceps:2"),
+   day("Full body B", "hinge:3 vertical_pull:3 incline_press:3 knee_extension:2 lateral_raise:2 triceps:2")]),
+ T("fb3_b", "Full body 3-day", "beginner", 8, [
+   day("Full body A", "squat:3 horizontal_press:3 horizontal_pull:3 knee_flexion:2 lateral_raise:2 core:2"),
+   day("Full body B", "hinge:3 vertical_pull:3 incline_press:3 knee_flexion:3 biceps:2 triceps:2"),
+   day("Full body C", "squat:3:leg_press horizontal_press:2:machine_chest_press vertical_pull:3 knee_extension:2 lateral_raise:2 calf:3")]),
+ T("fb3_i", "Full body 3-day", "intermediate", 12, [
+   day("Full body A", "squat:4 horizontal_press:4 horizontal_pull:3 knee_flexion:3 lateral_raise:3 triceps:2"),
+   day("Full body B", "hinge:4 vertical_pull:4 incline_press:3 knee_extension:3 lateral_raise:3 biceps:3"),
+   day("Full body C", "single_leg:4 horizontal_press:3:machine_chest_press horizontal_pull:3:seated_cable_row knee_flexion:3 rear_delt:2 calf:3 biceps:2 triceps:2")]),
+ T("ul4_b", "Upper/Lower 4-day", "beginner", 8, [
+   day("Upper A", "horizontal_press:3 horizontal_pull:3 vertical_press:2 vertical_pull:3 lateral_raise:2 biceps:2"),
+   day("Lower A", "squat:3 hinge:3 knee_flexion:2 knee_extension:2 calf:3 core:2"),
+   day("Upper B", "incline_press:3 vertical_pull:3:pull_up horizontal_press:2:machine_chest_press horizontal_pull:3:seated_cable_row lateral_raise:2 triceps:2"),
+   day("Lower B", "hinge:3 squat:3:leg_press single_leg:2 knee_flexion:2 calf:3 core:2")]),
+ T("ul4_i", "Upper/Lower 4-day", "intermediate", 12, ul4_i_days),
+ T("ulppl5", "Upper/Lower + Push/Pull/Legs 5-day", "intermediate", 12, [
+   day("Upper", "horizontal_press:3 horizontal_pull:3 vertical_press:2 vertical_pull:3 lateral_raise:3 biceps:2 triceps:2"),
+   day("Lower", "squat:3 hinge:3 knee_flexion:3 knee_extension:2 calf:3"),
+   day("Push", "incline_press:3 horizontal_press:3:machine_chest_press fly:2 lateral_raise:3 triceps:3"),
+   day("Pull", "vertical_pull:3:pull_up horizontal_pull:3:seated_cable_row rear_delt:3 biceps:3 core:2"),
+   day("Legs", "squat:3:hack_squat hip_extension:3 single_leg:2 knee_flexion:3 calf:3")]),
+ T("ppl6", "Push/Pull/Legs 6-day", "intermediate", 12, [
+   day("Push A", "horizontal_press:3 incline_press:3 vertical_press:2 lateral_raise:3 triceps:3"),
+   day("Pull A", "vertical_pull:3 horizontal_pull:3 rear_delt:2 biceps:3"),
+   day("Legs A", "squat:3 hinge:3 knee_flexion:2 knee_extension:2 calf:3"),
+   day("Push B", "incline_press:3:incline_machine_press horizontal_press:3:machine_chest_press vertical_press:2:machine_shoulder_press lateral_raise:3:machine_lateral_raise triceps:3:triceps_pushdown"),
+   day("Pull B", "vertical_pull:3:pull_up horizontal_pull:3:seated_cable_row rear_delt:2:face_pull biceps:3:cable_curl"),
+   day("Legs B", "squat:3:hack_squat hinge:3:db_rdl knee_flexion:2:lying_leg_curl knee_extension:2 calf:3:leg_press_calf_raise")]),
+]
+for t in TEMPLATES:
+    for d in t["days"]:
+        for s_ in d["slots"]:
+            assert s_["pattern"] in PATTERNS and s_.get("prefer", s_["pattern"] and None) in (None, *PATTERNS[s_["pattern"]][2].split()), (t["key"], s_)
+json.dump({"patterns": {k: {"muscles": m, "fallback": f, "candidates": c.split()} for k, (m, f, c) in PATTERNS.items()},
+           "tags": tags, "roles": ROLES, "blocks": {str(k): v for k, v in BLOCKS.items()}, "templates": TEMPLATES},
+          open(sys.argv[2].replace("program.json", "templates.json"), "w"), indent=1, ensure_ascii=False)

@@ -92,7 +92,11 @@ object SeedLoader {
         )
     }
 
-    suspend fun seedIfEmpty(context: Context, db: ProFitDatabase, today: LocalDate) {
+    /**
+     * The built-in Upper/Lower plan, for a fresh install whose owner picks it on the welcome screen.
+     * Existing installs already have it; startup never calls this (see Onboarding).
+     */
+    suspend fun seedBuiltinPlan(context: Context, db: ProFitDatabase, today: LocalDate) {
         val dao = db.training()
         if (dao.planCount() > 0) return
         val root = JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() })
@@ -148,7 +152,7 @@ object SeedLoader {
         }
 
         db.withTransaction {
-            dao.insertExercises(exercises)
+            dao.insertExercisesIfMissing(exercises)
             dao.insertPlan(plan)
             dao.insertDays(days)
             dao.insertPlannedExercises(planned)

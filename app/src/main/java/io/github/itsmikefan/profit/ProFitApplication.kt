@@ -1,7 +1,7 @@
 package io.github.itsmikefan.profit
 
 import android.app.Application
-import io.github.itsmikefan.profit.core.Program
+import io.github.itsmikefan.profit.data.Onboarding
 import io.github.itsmikefan.profit.data.ProFitDatabase
 import io.github.itsmikefan.profit.data.SeedLoader
 import io.github.itsmikefan.profit.data.SessionRepository
@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 /** Holds the app-wide singletons (manual DI; the app is small enough not to need Hilt). */
 class ProFitApplication : Application() {
@@ -21,7 +20,8 @@ class ProFitApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         appScope.launch {
-            SeedLoader.seedIfEmpty(this@ProFitApplication, db, Program.gymDate(LocalDateTime.now()))
+            // Before any seeding: an install with a plan or a workout never sees the first-run quiz.
+            Onboarding.resolve(this@ProFitApplication, db)
             SeedLoader.refreshBuiltinExercises(this@ProFitApplication, db)
             SeedLoader.upgradeBuiltinPlan(this@ProFitApplication, db)
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)

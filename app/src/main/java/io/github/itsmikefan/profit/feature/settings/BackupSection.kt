@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.data.Backup
+import io.github.itsmikefan.profit.data.Onboarding
+import android.content.Context
 import io.github.itsmikefan.profit.reminders.Reminders
 import io.github.itsmikefan.profit.ui.theme.ThemeStore
 import kotlinx.coroutines.CancellationException
@@ -56,7 +58,9 @@ fun BackupSection() {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         attempt {
-            context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it, JSONObject().put("theme", ThemeStore.state(context).value)) } ?: error("Can't write there")
+            val settings = JSONObject().put("theme", ThemeStore.state(context).value)
+            Onboarding.answers(context)?.let { settings.put("onboardingAnswers", Onboarding.toJson(it)) }
+            context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it, settings) } ?: error("Can't write there")
             context.getString(R.string.backup_exported)
         }
     }
@@ -88,9 +92,7 @@ fun BackupSection() {
         fun apply(replace: Boolean) {
             pending = null
             attempt {
-                Backup.import(db, p.json, replace)
-                p.json.optJSONObject("settings")?.optString("theme")?.takeIf(ThemeStore::isKnown)?.let { ThemeStore.set(context, it) }
-                Reminders.scheduleAll(context)
+                applyBackup(context, p.json, replace)
                 context.getString(R.string.backup_imported)
             }
         }
@@ -113,4 +115,16 @@ fun BackupSection() {
             },
         )
     }
+}
+
+/** Imports a backup that passed [Backup.summary], with its settings (theme, quiz answers), and reschedules reminders. */
+suspend fun applyBackup(context: Context, json: JSONObject, replace: Boolean) {
+    Backup.summary(json, (context.applicationContext as ProFitApplication).db.openHelper.readableDatabase.version)
+    Backup.import((context.applicationContext as ProFitApplication).db, json, replace)
+    val settings = json.optJSONObject("settings")
+    withContext(Dispatchers.Main) {
+        settings?.optString("theme")?.takeIf(ThemeStore::isKnown)?.let { ThemeStore.set(context, it) }
+    }
+    settings?.optJSONObject("onboardingAnswers")?.let { a -> runCatching { Onboarding.answersFrom(a) }.getOrNull()?.let { Onboarding.saveAnswers(context, it) } }
+    Reminders.scheduleAll(context)
 }
