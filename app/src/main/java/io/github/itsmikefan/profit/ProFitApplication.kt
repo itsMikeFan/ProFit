@@ -24,6 +24,7 @@ class ProFitApplication : Application() {
             Onboarding.resolve(this@ProFitApplication, db)
             SeedLoader.refreshBuiltinExercises(this@ProFitApplication, db)
             SeedLoader.upgradeBuiltinPlan(this@ProFitApplication, db)
+            SeedLoader.mergeLoadingVariants(db)
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)
             SeedLoader.seedRecipesIfEmpty(this@ProFitApplication, db)
             if (db.body().reminderCount() == 0) db.body().insertReminders(Reminders.defaults())

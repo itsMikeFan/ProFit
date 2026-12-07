@@ -78,28 +78,33 @@ interface SessionDao {
     @Delete
     suspend fun deleteSet(set: SetEntry)
 
-    /** All sets of the most recent earlier day this exercise was trained. */
+    // The history queries take [loading] (pin/plate, null for non-machines): `IS` also matches null to null.
+
+    /** All sets of the most recent earlier day this exercise was trained with this loading. */
     @Query(
-        """SELECT * FROM SetEntry WHERE exerciseId = :exerciseId AND type != 'warmup' AND date =
-           (SELECT MAX(date) FROM SetEntry WHERE exerciseId = :exerciseId AND date < :before)
+        """SELECT * FROM SetEntry WHERE exerciseId = :exerciseId AND loading IS :loading AND type != 'warmup' AND date =
+           (SELECT MAX(date) FROM SetEntry WHERE exerciseId = :exerciseId AND loading IS :loading AND date < :before)
            ORDER BY setIndex"""
     )
-    suspend fun lastTime(exerciseId: String, before: LocalDate): List<SetEntry>
+    suspend fun lastTime(exerciseId: String, loading: String?, before: LocalDate): List<SetEntry>
 
-    @Query("SELECT MAX(weightKg) FROM SetEntry WHERE exerciseId = :exerciseId AND date < :before AND type != 'warmup'")
-    suspend fun bestWeightBefore(exerciseId: String, before: LocalDate): Double?
+    @Query("SELECT MAX(weightKg) FROM SetEntry WHERE exerciseId = :exerciseId AND loading IS :loading AND date < :before AND type != 'warmup'")
+    suspend fun bestWeightBefore(exerciseId: String, loading: String?, before: LocalDate): Double?
 
-    @Query("SELECT MAX(weightKg * (1 + reps / 30.0)) FROM SetEntry WHERE exerciseId = :exerciseId AND date < :before AND type != 'warmup'")
-    suspend fun bestE1rmBefore(exerciseId: String, before: LocalDate): Double?
+    @Query("SELECT MAX(weightKg * (1 + reps / 30.0)) FROM SetEntry WHERE exerciseId = :exerciseId AND loading IS :loading AND date < :before AND type != 'warmup'")
+    suspend fun bestE1rmBefore(exerciseId: String, loading: String?, before: LocalDate): Double?
+
+    @Query("SELECT loading FROM SetEntry WHERE exerciseId = :exerciseId AND loading IS NOT NULL ORDER BY date DESC, loggedAt DESC LIMIT 1")
+    suspend fun lastLoading(exerciseId: String): String?
 
     @Query(
         """SELECT s.*, ws.weekNumber AS weekNumber, ws.planId AS planId FROM SetEntry s
            JOIN SessionExercise se ON se.id = s.sessionExerciseId
            JOIN WorkoutSession ws ON ws.id = se.sessionId
-           WHERE s.exerciseId = :exerciseId AND s.date < :before AND s.type != 'warmup'
+           WHERE s.exerciseId = :exerciseId AND s.loading IS :loading AND s.date < :before AND s.type != 'warmup'
            ORDER BY s.date DESC, s.setIndex"""
     )
-    suspend fun setsWithWeek(exerciseId: String, before: LocalDate): List<SetWithWeek>
+    suspend fun setsWithWeek(exerciseId: String, loading: String?, before: LocalDate): List<SetWithWeek>
 
     @Query("SELECT * FROM SetEntry WHERE exerciseId = :exerciseId ORDER BY date DESC, setIndex")
     fun exerciseHistory(exerciseId: String): Flow<List<SetEntry>>

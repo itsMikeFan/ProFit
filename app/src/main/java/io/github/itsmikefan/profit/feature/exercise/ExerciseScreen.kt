@@ -33,6 +33,8 @@ import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.feature.train.Loading
+import io.github.itsmikefan.profit.feature.session.LoadingChips
+import io.github.itsmikefan.profit.data.MachineLoading
 import io.github.itsmikefan.profit.feature.train.imageUrl
 import io.github.itsmikefan.profit.ui.chart.LineChart
 import java.time.LocalDate
@@ -51,9 +53,12 @@ fun ExerciseScreen(exerciseId: String) {
     var photo by remember { mutableIntStateOf(0) }
     var metric by remember { mutableStateOf(Metric.E1rm) }
     var range by remember { mutableStateOf(Range.W12) }
+    var loading by remember { mutableStateOf<String?>(null) }
     val ex = exercise ?: return Loading()
 
-    val working = history.filter { it.type != "warmup" }
+    // Machines: pin and plate kg don't compare, so the chart and history show one loading (the last one used first).
+    val shownLoading = if (MachineLoading.applies(ex)) loading ?: history.firstNotNullOfOrNull { it.loading } ?: MachineLoading.default(ex) else null
+    val working = history.filter { it.type != "warmup" && (shownLoading == null || it.loading == shownLoading) }
     val byDate: List<Pair<LocalDate, List<SetEntry>>> = working.groupBy { it.date }.toList() // newest first
     val cutoff = range.weeks?.let { LocalDate.now().minusWeeks(it) }
     val points = byDate.filter { cutoff == null || !it.first.isBefore(cutoff) }.reversed().map { (date, sets) ->
@@ -81,6 +86,7 @@ fun ExerciseScreen(exerciseId: String) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        shownLoading?.let { item { LoadingChips(it) { picked -> loading = picked } } }
         if (byDate.isNotEmpty()) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

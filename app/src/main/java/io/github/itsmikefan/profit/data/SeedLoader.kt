@@ -29,6 +29,42 @@ object SeedLoader {
     }
 
     /**
+     * Runs on every start, changes nothing once done, deletes no sets. Moves everything logged on the old separate
+     * plate-loaded copies onto their machine as plate-loaded, then gives older machine sets with no loading the
+     * machine's default (pin unless [MachineLoading.PLATE_FIRST]). Also fixes copies a pre-v2 backup import brings back.
+     */
+    fun mergeLoadingVariants(db: ProFitDatabase) = db.runInTransaction {
+        val sql = db.openHelper.writableDatabase
+        MachineLoading.MERGED.forEach { (from, to) ->
+            if (sql.query("SELECT 1 FROM Exercise WHERE id = ?", arrayOf(to)).use { !it.moveToFirst() }) return@forEach
+            val args = arrayOf(to, from)
+            sql.execSQL("UPDATE SetEntry SET exerciseId = ?, loading = 'plate' WHERE exerciseId = ?", args)
+            sql.execSQL("UPDATE SessionExercise SET exerciseId = ?, loading = 'plate' WHERE exerciseId = ?", args)
+            sql.execSQL("UPDATE PlannedExercise SET exerciseId = ? WHERE exerciseId = ?", args)
+            sql.execSQL("UPDATE ExercisePhoto SET exerciseId = ? WHERE exerciseId = ?", args)
+            sql.execSQL("DELETE FROM Exercise WHERE id = ?", arrayOf(from))
+        }
+        val conv = Converters()
+        val fixes = mutableListOf<Array<Any>>()
+        sql.query("SELECT id, exerciseId, alternatives FROM PlannedExercise").use { c ->
+            while (c.moveToNext()) {
+                val alts = conv.toList(c.getString(2))
+                val fixed = mergedAlternatives(alts, c.getString(1))
+                if (fixed != alts) fixes += arrayOf(conv.fromList(fixed), c.getString(0))
+            }
+        }
+        fixes.forEach { sql.execSQL("UPDATE PlannedExercise SET alternatives = ? WHERE id = ?", it) }
+        val plate = MachineLoading.PLATE_FIRST.joinToString { "'$it'" }
+        sql.execSQL(
+            """UPDATE SetEntry SET loading = CASE WHEN exerciseId IN ($plate) THEN 'plate' ELSE 'pin' END
+               WHERE loading IS NULL AND exerciseId IN
+                 (SELECT id FROM Exercise WHERE equipment = 'machine' AND isBodyweight = 0 AND id NOT LIKE 'builtin:smith_%')"""
+        )
+    }
+
+    internal fun mergedAlternatives(alts: List<String>, exerciseId: String) = alts.map { MachineLoading.MERGED[it] ?: it }.distinct() - exerciseId
+
+    /**
      * Puts exercises a newer seed picked for the built-in plan ("replaces" in program.json) into existing installs.
      * Only slots still as seeded change; a slot the user swapped has a newer updatedAt and stays theirs.
      * The old exercise becomes an alternative, so the swap button brings it back.

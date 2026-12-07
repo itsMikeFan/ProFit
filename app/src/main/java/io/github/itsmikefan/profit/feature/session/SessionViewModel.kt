@@ -11,6 +11,7 @@ import io.github.itsmikefan.profit.core.SetValues
 import io.github.itsmikefan.profit.core.Suggestion
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.Exercise
+import io.github.itsmikefan.profit.data.MachineLoading
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.data.WeekRule
@@ -28,7 +29,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class CardUi(val card: SessionCard, val lastTime: List<SetEntry>, val plannedSets: Int, val suggestion: Suggestion?)
+/** [loading] is pin/plate for machines (what new sets are saved as), null for everything else. */
+data class CardUi(val card: SessionCard, val lastTime: List<SetEntry>, val plannedSets: Int, val suggestion: Suggestion?, val loading: String? = null)
 
 data class SessionUi(val session: WorkoutSession, val rule: WeekRule?, val cards: List<CardUi>)
 
@@ -52,9 +54,9 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     private suspend fun exerciseById(id: String) = exerciseCache.getOrPut(id) { training.exercise(id).first() }
 
     /** Past working sessions of an exercise, newest first, without deload weeks. */
-    private suspend fun history(exerciseId: String, session: WorkoutSession, rules: List<WeekRule>): List<PastSession> =
-        historyCache.getOrPut(exerciseId) {
-            dao.setsWithWeek(exerciseId, session.date)
+    private suspend fun history(exerciseId: String, loading: String?, session: WorkoutSession, rules: List<WeekRule>): List<PastSession> =
+        historyCache.getOrPut("$exerciseId|$loading") {
+            dao.setsWithWeek(exerciseId, loading, session.date)
                 .filterNot { row -> row.planId == session.planId && row.weekNumber?.let { rules.forWeek(it)?.type } == "deload" }
                 .groupBy { it.set.sessionExerciseId } // keeps newest-first order of first appearance
                 .values.map { rows -> PastSession(rows.map { SetValues(it.set.weightKg, it.set.reps) }) }
@@ -69,14 +71,15 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
                 session = session,
                 rule = rule,
                 cards = cards.map { c ->
-                    val last = lastTimeCache.getOrPut(c.exercise.id) { dao.lastTime(c.exercise.id, session.date) }
+                    val loading = if (MachineLoading.applies(c.exercise)) c.card.loading ?: MachineLoading.cardDefault(c.exercise, dao.lastLoading(c.exercise.id)) else null
+                    val last = lastTimeCache.getOrPut("${c.exercise.id}|$loading") { dao.lastTime(c.exercise.id, loading, session.date) }
                     // A swapped card shows targets for what is done now (free weight vs machine), not what the plan names.
                     val targets = c.planned?.let { it.targetsFor(exerciseById(it.exerciseId), c.exercise) }
                     val planned = targets?.let { p -> rule?.let { Program.setsForWeek(p.sets, it.setFactor) } ?: p.sets } ?: 0
                     val suggestion = targets?.let { p ->
-                        Progression.suggest(history(c.exercise.id, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
+                        Progression.suggest(history(c.exercise.id, loading, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
                     }
-                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion)
+                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion, loading)
                 },
             )
         }
@@ -101,16 +104,18 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     override fun onCleared() = RestClock.close(app, sessionId)
 
     /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
-    suspend fun log(card: SessionCard, values: SetValues, type: String, guide: String?): SetEntry? {
+    suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?): SetEntry? {
         val date = ui.value?.session?.date ?: return null
         val rest = RestClock.take(app)
-        return repo.logSet(card.exercise.id, card.card.id, date, values.weightKg, values.reps, type, rest)
+        return repo.logSet(card.card.exercise.id, card.card.card.id, date, values.weightKg, values.reps, type, rest, card.loading)
             .also { RestClock.start(app, guide) }
     }
 
     fun update(set: SetEntry, values: SetValues, type: String) = viewModelScope.launch {
         repo.updateSet(set.copy(weightKg = values.weightKg, reps = values.reps, type = type))
     }
+
+    fun setLoading(card: SessionCard, loading: String) = viewModelScope.launch { repo.setLoading(card.card, loading) }
 
     fun delete(set: SetEntry) = viewModelScope.launch { repo.deleteSet(set) }
     fun restore(set: SetEntry) = viewModelScope.launch { repo.restoreSet(set) }
@@ -138,10 +143,11 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
             val eid = c.card.exercise.id
             val name = c.card.exercise.name
             val maxW = working.maxOf { it.weightKg }
-            val bestW = dao.bestWeightBefore(eid, u.session.date)
+            // shortcut: compares against the card's current loading; a card switched mid-way mixes both, rare.
+            val bestW = dao.bestWeightBefore(eid, c.loading, u.session.date)
             if (bestW != null && maxW > bestW) records += "$name: heaviest ${Workout.formatKg(maxW)} kg"
             val maxE = working.maxOf { Workout.e1rm(it.weightKg, it.reps) }
-            val bestE = dao.bestE1rmBefore(eid, u.session.date)
+            val bestE = dao.bestE1rmBefore(eid, c.loading, u.session.date)
             if (bestE != null && maxE > bestE + 1e-9) records += "$name: best est. 1RM ${Workout.formatKg(Math.round(maxE * 10) / 10.0)} kg"
         }
         return Summary(

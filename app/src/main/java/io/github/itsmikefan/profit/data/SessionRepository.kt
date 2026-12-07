@@ -41,6 +41,7 @@ class SessionRepository(private val db: ProFitDatabase) {
         reps: Int,
         type: String,
         restSeconds: Int?,
+        loading: String? = null,
     ): SetEntry = db.withTransaction {
         val cardId = sessionExerciseId ?: run {
             val session = dao.latestOn(date) ?: WorkoutSession(date = date).also { dao.insertSession(it) }
@@ -58,6 +59,7 @@ class SessionRepository(private val db: ProFitDatabase) {
             weightKg = weightKg,
             reps = reps,
             restSeconds = restSeconds,
+            loading = loading,
         ).also { dao.insertSet(it) }
     }
 
@@ -70,7 +72,7 @@ class SessionRepository(private val db: ProFitDatabase) {
      * With [planned] the plan day is changed too, keeping the old exercise as an alternative to swap back to.
      */
     suspend fun swapExercise(card: SessionExercise, exerciseId: String, planned: PlannedExercise?) = db.withTransaction {
-        dao.updateSessionExercise(card.copy(exerciseId = exerciseId, updatedAt = now()))
+        dao.updateSessionExercise(card.copy(exerciseId = exerciseId, loading = null, updatedAt = now()))
         if (planned != null && planned.exerciseId != exerciseId) {
             db.training().updatePlannedExercise(
                 planned.copy(
@@ -81,6 +83,8 @@ class SessionRepository(private val db: ProFitDatabase) {
             )
         }
     }
+
+    suspend fun setLoading(card: SessionExercise, loading: String) = dao.updateSessionExercise(card.copy(loading = loading, updatedAt = now()))
 
     suspend fun finish(sessionId: String, notes: String?, rating: Int?) {
         val s = dao.sessionNow(sessionId) ?: return
