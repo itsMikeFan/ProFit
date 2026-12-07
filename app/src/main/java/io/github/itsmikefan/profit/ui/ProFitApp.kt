@@ -59,6 +59,10 @@ import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.scan.ScanScreen
 import io.github.itsmikefan.profit.feature.settings.AppearanceSection
 import io.github.itsmikefan.profit.feature.settings.BackupSection
+import io.github.itsmikefan.profit.feature.settings.PlansSection
+import io.github.itsmikefan.profit.feature.onboarding.OnboardingScreen
+import io.github.itsmikefan.profit.data.Onboarding
+import androidx.compose.ui.platform.LocalContext
 import io.github.itsmikefan.profit.feature.settings.RemindersSection
 import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
@@ -84,10 +88,17 @@ private const val FOOD = "food/{id}?barcode={barcode}"
 private const val SCAN = "scan"
 private const val RECIPES = "recipes"
 private const val RECIPE = "recipe/{id}"
+private const val NEW_PLAN = "plan/new"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProFitApp(open: String? = null) {
+    // Only a fresh install (no plan, no workout when this version first ran) sees the quiz.
+    val onboarding by Onboarding.state(LocalContext.current)
+    if (onboarding == Onboarding.PENDING) {
+        OnboardingScreen(firstRun = true)
+        return
+    }
     val nav = rememberNavController()
     // A tapped reminder names the tab to open.
     LaunchedEffect(open) {
@@ -113,6 +124,7 @@ fun ProFitApp(open: String? = null) {
                     RECIPES -> R.string.recipes
                     RECIPE -> R.string.recipe
                     SCAN -> R.string.scan_barcode
+                    NEW_PLAN -> R.string.new_plan_from_quiz
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -189,7 +201,8 @@ fun ProFitApp(open: String? = null) {
                 ) { nav.popBackStack() }
             }
             composable(Tab.Progress.route) { ProgressScreen(plan, eat, openSession, openExercise) }
-            composable(SETTINGS) { SettingsScreen(updates, eat) }
+            composable(SETTINGS) { SettingsScreen(updates, eat) { nav.navigate(NEW_PLAN) } }
+            composable(NEW_PLAN) { OnboardingScreen(firstRun = false) { nav.popBackStack() } }
             composable(SESSION) { entry ->
                 SessionScreen(entry.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, openExercise)
             }
@@ -199,13 +212,14 @@ fun ProFitApp(open: String? = null) {
 }
 
 @Composable
-private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel) {
+private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel, onNewPlan: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // One flat card per section; the sections lay out their own content.
         listOf<@Composable () -> Unit>(
+            { PlansSection(onNewPlan) },
             { AppearanceSection() },
             { TargetsSection(eat) },
             { RemindersSection() },

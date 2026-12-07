@@ -25,6 +25,13 @@ interface TrainingDao {
     @Query("SELECT COUNT(*) FROM `Plan`")
     suspend fun planCount(): Int
 
+    @Query("SELECT * FROM `Plan` ORDER BY createdAt DESC")
+    fun plans(): Flow<List<Plan>>
+
+    /** Makes [id] the only active plan. */
+    @Query("UPDATE `Plan` SET isActive = (id = :id)")
+    suspend fun setActivePlan(id: String)
+
     @Query("SELECT * FROM `Plan` WHERE isActive = 1 LIMIT 1")
     fun activePlan(): Flow<Plan?>
 
@@ -46,9 +53,6 @@ interface TrainingDao {
 
     @Query("SELECT * FROM Exercise WHERE id = :id")
     fun exercise(id: String): Flow<Exercise?>
-
-    @Insert
-    suspend fun insertExercises(items: List<Exercise>)
 
     /** New built-ins from an updated seed, or a user-made exercise; existing rows are left alone. */
     @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)

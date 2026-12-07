@@ -28,6 +28,9 @@ data class MuscleRow(val primaryMuscles: List<String>, val secondaryMuscles: Lis
 
 @Dao
 interface SessionDao {
+    @Query("SELECT COUNT(*) FROM WorkoutSession")
+    suspend fun sessionCount(): Int
+
     @Query("SELECT * FROM WorkoutSession WHERE date = :date ORDER BY sequence DESC LIMIT 1")
     suspend fun latestOn(date: LocalDate): WorkoutSession?
 
