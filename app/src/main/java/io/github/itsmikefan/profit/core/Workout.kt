@@ -25,6 +25,19 @@ object Workout {
     fun volume(sets: List<Pair<String, SetValues>>): Double =
         sets.filter { it.first != "warmup" }.sumOf { it.second.weightKg * it.second.reps }
 
+    /** Load actually moved: for bodyweight exercises [weightKg] is the added weight, so body weight goes on top (when known). */
+    fun load(weightKg: Double, bodyweightKg: Double?): Double = ((weightKg + (bodyweightKg ?: 0.0)) * 100).roundToLong() / 100.0
+
+    /**
+     * "80 × 5". Bodyweight exercises: "78 (BW) × 3", "83 (BW+5) × 3", or "BW × 3" / "BW+5 × 3" with no
+     * weigh-in logged yet.
+     */
+    fun formatSet(weightKg: Double, reps: Int, bodyweight: Boolean, bodyweightKg: Double?): String {
+        if (!bodyweight) return "${formatKg(weightKg)} × $reps"
+        val bw = if (weightKg == 0.0) "BW" else "BW+${formatKg(weightKg)}"
+        return if (bodyweightKg == null) "$bw × $reps" else "${formatKg(load(weightKg, bodyweightKg))} ($bw) × $reps"
+    }
+
     /** "80", "82.5", "1.25". */
     fun formatKg(kg: Double): String =
         if (kg % 1.0 == 0.0) kg.toLong().toString() else kg.toBigDecimal().stripTrailingZeros().toPlainString()

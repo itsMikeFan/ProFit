@@ -35,11 +35,12 @@ object Progression {
 
     /** The best set (by e1RM) has not improved over the last 3 sessions. */
     fun stalled(history: List<PastSession>): Boolean {
+        // Best e1RM, then most reps: bodyweight sets are saved as 0 kg added, so their e1RM is always 0.
         val bests = history.filter { it.sets.isNotEmpty() }.take(4)
-            .map { s -> s.sets.maxOf { Workout.e1rm(it.weightKg, it.reps) } }
+            .map { s -> s.sets.maxOf { Workout.e1rm(it.weightKg, it.reps) } to s.sets.maxOf { it.reps } }
         if (bests.size < 4) return false
         // bests[0] is newest; stalled when none of the last 3 beat the session before them.
-        val baseline = bests[3]
-        return bests.take(3).all { it <= baseline + 1e-9 }
+        val (baseE, baseReps) = bests[3]
+        return bests.take(3).none { (e, reps) -> e > baseE + 1e-9 || (e >= baseE - 1e-9 && reps > baseReps) }
     }
 }

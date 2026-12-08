@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.core.Body
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.SetEntry
 import io.github.itsmikefan.profit.feature.train.Loading
@@ -50,6 +51,7 @@ fun ExerciseScreen(exerciseId: String) {
     val db = (LocalContext.current.applicationContext as ProFitApplication).db
     val exercise by remember(exerciseId) { db.training().exercise(exerciseId) }.collectAsStateWithLifecycle(null)
     val history by remember(exerciseId) { db.sessions().exerciseHistory(exerciseId) }.collectAsStateWithLifecycle(emptyList())
+    val weighIns by remember { db.body().weights() }.collectAsStateWithLifecycle(emptyList())
     var photo by remember { mutableIntStateOf(0) }
     var metric by remember { mutableStateOf(Metric.E1rm) }
     var range by remember { mutableStateOf(Range.W12) }
@@ -58,14 +60,17 @@ fun ExerciseScreen(exerciseId: String) {
 
     // Machines: pin and plate kg don't compare, so the chart and history show one loading (the last one used first).
     val shownLoading = if (MachineLoading.applies(ex)) loading ?: history.firstNotNullOfOrNull { it.loading } ?: MachineLoading.default(ex) else null
+    val bodyweights = if (ex.isBodyweight) weighIns.map { it.date to it.kg } else null
+    fun bw(date: LocalDate) = bodyweights?.let { Body.weightOn(it, date) }
+    fun load(s: SetEntry) = Workout.load(s.weightKg, bw(s.date))
     val working = history.filter { it.type != "warmup" && (shownLoading == null || it.loading == shownLoading) }
     val byDate: List<Pair<LocalDate, List<SetEntry>>> = working.groupBy { it.date }.toList() // newest first
     val cutoff = range.weeks?.let { LocalDate.now().minusWeeks(it) }
     val points = byDate.filter { cutoff == null || !it.first.isBefore(cutoff) }.reversed().map { (date, sets) ->
         date to when (metric) {
-            Metric.E1rm -> sets.maxOf { Workout.e1rm(it.weightKg, it.reps) }
-            Metric.Heaviest -> sets.maxOf { it.weightKg }
-            Metric.Volume -> Workout.volume(sets.map { it.type to io.github.itsmikefan.profit.core.SetValues(it.weightKg, it.reps) })
+            Metric.E1rm -> sets.maxOf { Workout.e1rm(load(it), it.reps) }
+            Metric.Heaviest -> sets.maxOf { load(it) }
+            Metric.Volume -> Workout.volume(sets.map { it.type to io.github.itsmikefan.profit.core.SetValues(load(it), it.reps) })
         }
     }
     val rests = working.mapNotNull { it.restSeconds }
@@ -103,7 +108,7 @@ fun ExerciseScreen(exerciseId: String) {
             item { Text(stringResource(R.string.history), style = MaterialTheme.typography.titleMedium) }
             items(byDate, key = { it.first.toString() }) { (date, sets) ->
                 Text(
-                    "${date.format(DAY)}: " + sets.joinToString(", ") { "${Workout.formatKg(it.weightKg)} × ${it.reps}" },
+                    "${date.format(DAY)}: " + sets.joinToString(", ") { Workout.formatSet(it.weightKg, it.reps, ex.isBodyweight, bw(date)) },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 HorizontalDivider()

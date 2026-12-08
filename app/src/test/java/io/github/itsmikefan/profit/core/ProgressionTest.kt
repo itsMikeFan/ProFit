@@ -54,4 +54,11 @@ class ProgressionTest {
         assertFalse(Progression.stalled(improving))
         assertFalse(Progression.stalled(flat.take(3)))
     }
+
+    @Test
+    fun bodyweightRepsCountAsImprovement() {
+        fun bw(vararg reps: Int) = PastSession(reps.map { SetValues(0.0, it) })
+        assertFalse(Progression.stalled(listOf(bw(6, 5), bw(5, 5), bw(5, 4), bw(4, 4))))
+        assertTrue(Progression.stalled(listOf(bw(4, 3), bw(4, 4), bw(4, 4), bw(4, 4))))
+    }
 }

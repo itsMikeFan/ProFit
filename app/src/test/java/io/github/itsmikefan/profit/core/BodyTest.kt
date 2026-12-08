@@ -49,4 +49,13 @@ class BodyTest {
         assertEquals(LocalDateTime.of(2026, 12, 8, 18, 0), ReminderTime.next(18 * 60, listOf(2), now)) // same minute → next week
         assertNull(ReminderTime.next(60, emptyList(), now))
     }
+
+    @Test
+    fun weightOnUsesLatestWeighInElseFirst() {
+        val w = listOf(monday to 78.0, monday.plusDays(7) to 79.0)
+        assertEquals(78.0, Body.weightOn(w, monday.minusDays(3))!!, 0.0)
+        assertEquals(78.0, Body.weightOn(w, monday.plusDays(6))!!, 0.0)
+        assertEquals(79.0, Body.weightOn(w, monday.plusDays(30))!!, 0.0)
+        assertNull(Body.weightOn(emptyList(), monday))
+    }
 }
