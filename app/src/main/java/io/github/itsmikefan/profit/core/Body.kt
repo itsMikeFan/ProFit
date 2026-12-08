@@ -10,6 +10,10 @@ object Body {
     const val GAIN_MIN = 0.35
     const val GAIN_MAX = 0.5
 
+    /** Body weight on [date]: the last weigh-in on or before it, else the first one after; null with none. Input sorted by date. */
+    fun weightOn(points: List<Pair<LocalDate, Double>>, date: LocalDate): Double? =
+        (points.lastOrNull { it.first <= date } ?: points.firstOrNull())?.second
+
     /** Trailing [days]-day average of the logged weights, one point per logged day. Input sorted by date. */
     fun movingAverage(points: List<Pair<LocalDate, Double>>, days: Long = 7): List<Pair<LocalDate, Double>> =
         points.map { (date, _) ->

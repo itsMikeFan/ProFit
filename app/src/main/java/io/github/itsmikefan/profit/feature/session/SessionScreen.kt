@@ -297,7 +297,7 @@ private fun ExerciseCard(
                         stringResource(
                             R.string.last_time,
                             ui.lastTime.first().date.toString(),
-                            ui.lastTime.joinToString(", ") { "${Workout.formatKg(it.weightKg)} × ${it.reps}" },
+                            ui.lastTime.joinToString(", ") { Workout.formatSet(it.weightKg, it.reps, ex.isBodyweight, ui.lastBodyweightKg) },
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )

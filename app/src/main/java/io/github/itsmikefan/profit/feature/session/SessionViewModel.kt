@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.itsmikefan.profit.ProFitApplication
+import io.github.itsmikefan.profit.core.Body
 import io.github.itsmikefan.profit.core.PastSession
 import io.github.itsmikefan.profit.core.Program
 import io.github.itsmikefan.profit.core.Progression
@@ -30,7 +31,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** [loading] is pin/plate for machines (what new sets are saved as), null for everything else. */
-data class CardUi(val card: SessionCard, val lastTime: List<SetEntry>, val plannedSets: Int, val suggestion: Suggestion?, val loading: String? = null)
+data class CardUi(
+    val card: SessionCard,
+    val lastTime: List<SetEntry>,
+    val plannedSets: Int,
+    val suggestion: Suggestion?,
+    val loading: String? = null,
+    /** Body weight on last time's date, for bodyweight exercises only. */
+    val lastBodyweightKg: Double? = null,
+)
 
 data class SessionUi(val session: WorkoutSession, val rule: WeekRule?, val cards: List<CardUi>)
 
@@ -62,11 +71,14 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
                 .values.map { rows -> PastSession(rows.map { SetValues(it.set.weightKg, it.set.reps) }) }
         }
 
+    private suspend fun bodyweights() = profit.db.body().weights().first().map { it.date to it.kg }
+
     val ui: StateFlow<SessionUi?> = dao.session(sessionId).flatMapLatest<WorkoutSession?, SessionUi?> { session ->
         if (session == null) return@flatMapLatest flowOf<SessionUi?>(null)
         val rules = session.planId?.let { training.weekRules(it) } ?: flowOf(emptyList())
         combine(dao.cards(sessionId), rules) { cards, r -> cards to r }.mapLatest<Pair<List<SessionCard>, List<WeekRule>>, SessionUi?> { (cards, r) ->
             val rule = session.weekNumber?.let { r.forWeek(it) }
+            val weighIns = bodyweights()
             SessionUi(
                 session = session,
                 rule = rule,
@@ -79,7 +91,8 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
                     val suggestion = targets?.let { p ->
                         Progression.suggest(history(c.exercise.id, loading, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
                     }
-                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion, loading)
+                    val lastBw = last.firstOrNull()?.takeIf { c.exercise.isBodyweight }?.let { Body.weightOn(weighIns, it.date) }
+                    CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion, loading, lastBw)
                 },
             )
         }
@@ -135,19 +148,26 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
         val records = mutableListOf<String>()
         var sets = 0
         val all = mutableListOf<Pair<String, SetValues>>()
+        val weighIns = bodyweights()
         u.cards.forEach { c ->
             val working = c.card.sets.filter { it.type != "warmup" }
             if (working.isEmpty()) return@forEach
+            val ex = c.card.exercise
+            // Bodyweight exercises save the added weight only; records and volume count body weight too.
+            fun load(s: SetEntry) = Workout.load(s.weightKg, if (ex.isBodyweight) Body.weightOn(weighIns, s.date) else null)
             sets += working.size
-            all += working.map { it.type to SetValues(it.weightKg, it.reps) }
-            val eid = c.card.exercise.id
-            val name = c.card.exercise.name
-            val maxW = working.maxOf { it.weightKg }
+            all += working.map { it.type to SetValues(load(it), it.reps) }
+            val name = ex.name
+            val maxW = working.maxOf(::load)
+            val maxE = working.maxOf { Workout.e1rm(load(it), it.reps) }
             // shortcut: compares against the card's current loading; a card switched mid-way mixes both, rare.
-            val bestW = dao.bestWeightBefore(eid, c.loading, u.session.date)
+            val (bestW, bestE) = if (ex.isBodyweight) {
+                val past = dao.exerciseHistory(ex.id).first().filter { it.date < u.session.date && it.type != "warmup" && it.loading == c.loading }
+                past.maxOfOrNull(::load) to past.maxOfOrNull { Workout.e1rm(load(it), it.reps) }
+            } else {
+                dao.bestWeightBefore(ex.id, c.loading, u.session.date) to dao.bestE1rmBefore(ex.id, c.loading, u.session.date)
+            }
             if (bestW != null && maxW > bestW) records += "$name: heaviest ${Workout.formatKg(maxW)} kg"
-            val maxE = working.maxOf { Workout.e1rm(it.weightKg, it.reps) }
-            val bestE = dao.bestE1rmBefore(eid, c.loading, u.session.date)
             if (bestE != null && maxE > bestE + 1e-9) records += "$name: best est. 1RM ${Workout.formatKg(Math.round(maxE * 10) / 10.0)} kg"
         }
         return Summary(

@@ -58,4 +58,13 @@ class WorkoutTest {
         val rows = listOf(listOf("chest") to listOf("triceps", "shoulders"), listOf("triceps") to emptyList<String>())
         assertEquals(mapOf("chest" to 1.0, "triceps" to 1.5, "shoulders" to 0.5), Workout.setsPerMuscle(rows))
     }
+
+    @Test
+    fun bodyweightSetsShowBodyWeight() {
+        assertEquals("80 × 5", Workout.formatSet(80.0, 5, bodyweight = false, bodyweightKg = 78.0))
+        assertEquals("78.4 (BW) × 3", Workout.formatSet(0.0, 3, bodyweight = true, bodyweightKg = 78.4))
+        assertEquals("83.4 (BW+5) × 3", Workout.formatSet(5.0, 3, bodyweight = true, bodyweightKg = 78.4))
+        assertEquals("BW × 3", Workout.formatSet(0.0, 3, bodyweight = true, bodyweightKg = null))
+        assertEquals(83.45, Workout.load(5.0, 78.45), 0.0)
+    }
 }
