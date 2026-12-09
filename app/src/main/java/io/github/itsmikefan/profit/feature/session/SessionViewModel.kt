@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.itsmikefan.profit.ProFitApplication
+import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.Body
 import io.github.itsmikefan.profit.core.PastSession
 import io.github.itsmikefan.profit.core.Program
@@ -126,6 +127,28 @@ class SessionViewModel(
         viewModelScope.launch {
             dao.session(sessionId).collect { s ->
                 if (s != null && s.finishedAt == null) RestClock.open(app, s.id, s.startedAt) else RestClock.close(app, sessionId)
+            }
+        }
+        // Keeps the notification's "Log" button on the next set to do.
+        viewModelScope.launch {
+            ui.collect { u ->
+                if (u == null || u.session.finishedAt != null) return@collect
+                val c = u.cards.firstOrNull { it.card.sets.size < it.plannedSets }
+                RestClock.updateNext(app, c?.let {
+                    val v = it.nextPrefill()
+                    val p = it.card.planned
+                    val ex = it.card.exercise
+                    RestClock.NextSet(
+                        cardId = it.card.card.id,
+                        exerciseId = ex.id,
+                        date = u.session.date,
+                        label = app.getString(R.string.next_set_line, ex.name, it.card.sets.size + 1, Workout.formatSet(v.weightKg, v.reps, ex.isBodyweight, it.lastBodyweightKg)),
+                        values = v,
+                        loading = it.loading,
+                        guide = p?.let { pl -> restGuide(pl.restMinSec, pl.restMaxSec) },
+                        target = p?.restMinSec,
+                    )
+                })
             }
         }
     }
