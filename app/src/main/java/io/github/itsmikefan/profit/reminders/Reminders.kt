@@ -12,7 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import io.github.itsmikefan.profit.MainActivity
+import io.github.itsmikefan.profit.HomeActivity
 import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.core.Program
@@ -98,7 +98,7 @@ object Reminders {
         if (!canPost(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(channelId(r), r.title, NotificationManager.IMPORTANCE_DEFAULT))
-        val open = Intent(context, MainActivity::class.java)
+        val open = Intent(context, HomeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .putExtra(EXTRA_OPEN, if (r.type == "checkin") "progress" else if (r.type == "food") "eat" else "today")
         val tap = PendingIntent.getActivity(context, r.id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

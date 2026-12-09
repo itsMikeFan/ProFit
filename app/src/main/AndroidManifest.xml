@@ -23,13 +23,32 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ProFit">
         <activity
+            android:name=".HomeActivity"
+            android:exported="true" />
+
+        <!-- The launcher entry keeps the old ".MainActivity" name so home-screen icons survive the update.
+             Exactly one of these two aliases is enabled; AppIcon switches them (Ember icon, level 15). -->
+        <activity-alias
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:targetActivity=".HomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".EmberLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_ember"
+            android:targetActivity=".HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver
             android:name=".reminders.ReminderReceiver"

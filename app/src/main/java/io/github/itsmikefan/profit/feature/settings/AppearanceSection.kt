@@ -18,6 +18,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.ui.draw.alpha
+import io.github.itsmikefan.profit.data.GameStore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,13 +48,14 @@ private class Swatch(val bg: Color, val surface: Color, val border: Color, val t
 
 private fun Palette.swatch() = Swatch(bgApp, bgSurface, borderSubtle, textPrimary, textSecondary, accent)
 
-private class Choice(val id: String, val name: String, val kind: String, val swatches: List<Swatch>)
+private class Choice(val id: String, val name: String, val kind: String, val swatches: List<Swatch>, val locked: Boolean = false)
 
 /** Settings block: pick one of the themes; applies instantly and is remembered. */
 @Composable
 fun AppearanceSection() {
     val context = LocalContext.current
     val selected by ThemeStore.state(context)
+    val game by GameStore.state(context)
     val day = Palettes.first { it.id == "daylight" }.swatch()
     val night = Palettes.first { it.id == "midnight" }.swatch()
     val choices = buildList {
@@ -62,17 +66,25 @@ fun AppearanceSection() {
             }
             add(Choice(THEME_DYNAMIC, stringResource(R.string.theme_dynamic), stringResource(R.string.theme_light_dark), swatches))
         }
-        Palettes.forEach {
+        Palettes.filter { it.minLevel == 0 }.forEach {
             add(Choice(it.id, it.name, stringResource(if (it.isLight) R.string.theme_light else R.string.theme_dark), listOf(it.swatch())))
         }
+    }
+    // Earned by level; hidden while levels are switched off unless already earned.
+    val earned = Palettes.filter { it.minLevel > 0 && (game.enabled || game.highestLevel >= it.minLevel) }.map {
+        val locked = game.highestLevel < it.minLevel
+        Choice(it.id, it.name, if (locked) stringResource(R.string.game_locked_level, it.minLevel) else stringResource(R.string.theme_dark), listOf(it.swatch()), locked)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
-        choices.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { c -> ThemeTile(c, c.id == selected, Modifier.weight(1f)) { ThemeStore.set(context, c.id) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+        listOf(choices, earned).forEachIndexed { i, group ->
+            if (i == 1 && group.isNotEmpty()) Text(stringResource(R.string.game_earned_themes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+            group.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { c -> ThemeTile(c, c.id == selected, Modifier.weight(1f)) { if (!c.locked) ThemeStore.set(context, c.id) } }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -86,7 +98,8 @@ private fun ThemeTile(choice: Choice, selected: Boolean, modifier: Modifier, onC
         modifier
             .clip(shape)
             .border(if (selected) 2.dp else 1.dp, outline, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = !choice.locked, role = Role.RadioButton, onClick = onClick)
+            .alpha(if (choice.locked) 0.45f else 1f)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -98,6 +111,7 @@ private fun ThemeTile(choice: Choice, selected: Boolean, modifier: Modifier, onC
                 Text(choice.name, style = MaterialTheme.typography.labelLarge)
                 Text(choice.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (choice.locked) Icon(Icons.Rounded.Lock, null, modifier = Modifier.size(20.dp))
             if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         }
     }

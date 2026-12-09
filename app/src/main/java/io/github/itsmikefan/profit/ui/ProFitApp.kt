@@ -55,6 +55,10 @@ import io.github.itsmikefan.profit.feature.eat.RecipeEditScreen
 import io.github.itsmikefan.profit.feature.eat.RecipesScreen
 import io.github.itsmikefan.profit.feature.eat.TargetsSection
 import io.github.itsmikefan.profit.feature.exercise.ExerciseScreen
+import io.github.itsmikefan.profit.feature.game.CelebrationDialog
+import io.github.itsmikefan.profit.feature.game.GameSection
+import io.github.itsmikefan.profit.feature.game.GameViewModel
+import io.github.itsmikefan.profit.feature.game.ProfileScreen
 import io.github.itsmikefan.profit.feature.progress.ProgressScreen
 import io.github.itsmikefan.profit.feature.scan.ScanScreen
 import io.github.itsmikefan.profit.feature.settings.AppearanceSection
@@ -89,6 +93,7 @@ private const val SCAN = "scan"
 private const val RECIPES = "recipes"
 private const val RECIPE = "recipe/{id}"
 private const val NEW_PLAN = "plan/new"
+private const val PROFILE = "profile"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,7 +115,11 @@ fun ProFitApp(open: String? = null) {
     val updates: UpdateViewModel = viewModel()
     val plan: PlanViewModel = viewModel()
     val eat: EatViewModel = viewModel()
+    val game: GameViewModel = viewModel()
     UpdateDialog(updates)
+    // XP, level-ups and badges show once back from the workout screen.
+    val gameSettings by game.settings
+    if (route != SESSION && gameSettings.enabled) CelebrationDialog(game)
 
     Scaffold(
         topBar = {
@@ -125,6 +134,7 @@ fun ProFitApp(open: String? = null) {
                     RECIPE -> R.string.recipe
                     SCAN -> R.string.scan_barcode
                     NEW_PLAN -> R.string.new_plan_from_quiz
+                    PROFILE -> R.string.game_profile
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -168,7 +178,8 @@ fun ProFitApp(open: String? = null) {
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.padding(padding)) {
             val openExercise: (String) -> Unit = { id -> nav.navigate("exercise/$id") }
             val openSession: (String) -> Unit = { id -> nav.navigate("session/$id") }
-            composable(Tab.Today.route) { TodayScreen(plan, openSession, openExercise) }
+            val openProfile = { nav.navigate(PROFILE) }
+            composable(Tab.Today.route) { TodayScreen(plan, game, openSession, openExercise, openProfile) }
             composable(Tab.Train.route) { TrainScreen(plan, openExercise) }
             composable(Tab.Eat.route) { EatScreen(eat, onAdd = { slot -> nav.navigate("eat/add/$slot") }, onFoods = { nav.navigate(FOODS) }, onRecipes = { nav.navigate(RECIPES) }) }
             composable(RECIPES) { RecipesScreen(eat) { id -> nav.navigate("recipe/${id ?: "new"}") } }
@@ -200,8 +211,9 @@ fun ProFitApp(open: String? = null) {
                     onSaved = { if (fromAddFood) eat.justSaved.value = it },
                 ) { nav.popBackStack() }
             }
-            composable(Tab.Progress.route) { ProgressScreen(plan, eat, openSession, openExercise) }
-            composable(SETTINGS) { SettingsScreen(updates, eat) { nav.navigate(NEW_PLAN) } }
+            composable(Tab.Progress.route) { ProgressScreen(plan, eat, game, openSession, openExercise, openProfile) }
+            composable(PROFILE) { ProfileScreen(game) { nav.navigate(SETTINGS) } }
+            composable(SETTINGS) { SettingsScreen(updates, eat, game) { nav.navigate(NEW_PLAN) } }
             composable(NEW_PLAN) { OnboardingScreen(firstRun = false) { nav.popBackStack() } }
             composable(SESSION) { entry ->
                 SessionScreen(entry.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, openExercise)
@@ -212,7 +224,7 @@ fun ProFitApp(open: String? = null) {
 }
 
 @Composable
-private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel, onNewPlan: () -> Unit) {
+private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel, game: GameViewModel, onNewPlan: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -221,6 +233,7 @@ private fun SettingsScreen(updates: UpdateViewModel, eat: EatViewModel, onNewPla
         listOf<@Composable () -> Unit>(
             { PlansSection(onNewPlan) },
             { AppearanceSection() },
+            { GameSection(game) },
             { TargetsSection(eat) },
             { RemindersSection() },
             { BackupSection() },

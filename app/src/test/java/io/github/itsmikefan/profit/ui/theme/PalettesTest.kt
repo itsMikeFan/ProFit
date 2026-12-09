@@ -6,18 +6,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PalettesTest {
-    @Test fun eightCompletePalettes() {
-        assertEquals(8, Palettes.size)
-        assertEquals(8, Palettes.map { it.id }.toSet().size)
+    @Test fun elevenCompletePalettes() {
+        assertEquals(11, Palettes.size)
+        assertEquals(11, Palettes.map { it.id }.toSet().size)
         Palettes.forEach { assertEquals(it.id, 8, it.map.size) }
         assertEquals(listOf("daylight"), Palettes.filter { it.isLight }.map { it.id })
+    }
+
+    /** The original 8 stay free; only the new ones are earned. */
+    @Test fun onlyNewPalettesAreEarned() {
+        assertTrue(Palettes.take(8).all { it.minLevel == 0 })
+        assertEquals(listOf(10, 25, 40), Palettes.drop(8).map { it.minLevel })
     }
 
     @Test fun copiedFromSheet() {
         val midnight = Palettes.first()
         assertEquals(Color(0xFF0F1115), midnight.bgApp)
         assertEquals(Color(0xFF5C6577), midnight.map.last())
-        assertEquals(Color(0xFFFF7070), Palettes.last().danger)
+        assertEquals(Color(0xFFFF7070), Palettes.first { it.id == "high_contrast" }.danger)
     }
 
     @Test fun systemFollowsDarkMode() {

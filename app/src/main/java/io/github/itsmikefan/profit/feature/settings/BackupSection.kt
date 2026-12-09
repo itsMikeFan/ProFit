@@ -24,6 +24,9 @@ import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
 import io.github.itsmikefan.profit.data.Backup
 import io.github.itsmikefan.profit.data.Onboarding
+import io.github.itsmikefan.profit.data.GameSettings
+import io.github.itsmikefan.profit.data.GameStore
+import io.github.itsmikefan.profit.feature.game.AppIcon
 import android.content.Context
 import io.github.itsmikefan.profit.reminders.Reminders
 import io.github.itsmikefan.profit.ui.theme.ThemeStore
@@ -60,6 +63,7 @@ fun BackupSection() {
         attempt {
             val settings = JSONObject().put("theme", ThemeStore.state(context).value)
             Onboarding.answers(context)?.let { settings.put("onboardingAnswers", Onboarding.toJson(it)) }
+            settings.put("game", GameStore.state(context).value.toJson())
             context.contentResolver.openOutputStream(uri)?.use { Backup.export(db, it, settings) } ?: error("Can't write there")
             context.getString(R.string.backup_exported)
         }
@@ -117,13 +121,17 @@ fun BackupSection() {
     }
 }
 
-/** Imports a backup that passed [Backup.summary], with its settings (theme, quiz answers), and reschedules reminders. */
+/** Imports a backup that passed [Backup.summary], with its settings (theme, quiz answers, levels and streaks), and reschedules reminders. */
 suspend fun applyBackup(context: Context, json: JSONObject, replace: Boolean) {
     Backup.summary(json, (context.applicationContext as ProFitApplication).db.openHelper.readableDatabase.version)
     Backup.import((context.applicationContext as ProFitApplication).db, json, replace)
     val settings = json.optJSONObject("settings")
     withContext(Dispatchers.Main) {
         settings?.optString("theme")?.takeIf(ThemeStore::isKnown)?.let { ThemeStore.set(context, it) }
+        settings?.optJSONObject("game")?.let { GameSettings.fromJson(it) }?.let { imported ->
+            GameStore.update(context) { if (replace) imported else it.merge(imported) }
+            AppIcon.set(context, GameStore.state(context).value.appIcon)
+        }
     }
     settings?.optJSONObject("onboardingAnswers")?.let { a -> runCatching { Onboarding.answersFrom(a) }.getOrNull()?.let { Onboarding.saveAnswers(context, it) } }
     Reminders.scheduleAll(context)

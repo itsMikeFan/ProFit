@@ -1,3 +1,5 @@
 <resources>
     <color name="ic_launcher_background">#1B5E20</color>
+    <!-- Ember app icon, earned at level 15. -->
+    <color name="ic_launcher_ember_background">#C2410C</color>
 </resources>

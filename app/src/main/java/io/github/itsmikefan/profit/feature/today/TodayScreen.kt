@@ -33,13 +33,15 @@ import androidx.compose.ui.graphics.Color
 import io.github.itsmikefan.profit.ui.theme.LocalPalette
 import io.github.itsmikefan.profit.ui.theme.ProFitCard
 import io.github.itsmikefan.profit.feature.body.WeightCard
+import io.github.itsmikefan.profit.feature.game.GameViewModel
+import io.github.itsmikefan.profit.feature.game.StreakStrip
 import io.github.itsmikefan.profit.feature.train.DayCard
 import io.github.itsmikefan.profit.feature.train.Loading
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
 import io.github.itsmikefan.profit.feature.train.weekdayName
 
 @Composable
-fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: (String) -> Unit) {
+fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) -> Unit, onExercise: (String) -> Unit, onProfile: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val todaySession by vm.todaySession.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -48,6 +50,7 @@ fun TodayScreen(vm: PlanViewModel, onOpenSession: (String) -> Unit, onExercise: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        StreakStrip(game, onProfile)
         WeightCard()
         val next = s.next
         if (next == null) {

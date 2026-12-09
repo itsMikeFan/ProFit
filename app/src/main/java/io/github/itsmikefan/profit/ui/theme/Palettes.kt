@@ -24,11 +24,13 @@ data class Palette(
     val danger: Color,
     /** The sheet's map.* in order: video, images, audio, documents, archives, programs, system, other. */
     val map: List<Color>,
+    /** Earned at this level (levels and streaks); 0 for the original palettes, which are always free. */
+    val minLevel: Int = 0,
 )
 
-private fun palette(id: String, name: String, isLight: Boolean, vararg hex: Long): Palette {
+private fun palette(id: String, name: String, isLight: Boolean, vararg hex: Long, minLevel: Int = 0): Palette {
     val c = hex.map { Color(it) }
-    return Palette(id, name, isLight, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c.drop(12))
+    return Palette(id, name, isLight, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c.drop(12), minLevel)
 }
 
 /** Sheet order. Hex values copied exactly from the palette sheet. */
@@ -88,6 +90,31 @@ val Palettes: List<Palette> = listOf(
         0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFF00, 0xFF000000,
         0xFF00FF7F, 0xFF00FFFF, 0xFFFFFF00, 0xFFFF7070,
         0xFF5B8DEF, 0xFF3FB9A0, 0xFFC77DDB, 0xFFE5A84B, 0xFFE0736A, 0xFF9DB55A, 0xFF8A93A6, 0xFF5C6577,
+    ),
+    // Earned themes (levels 10, 25, 40). Not on the original sheet; same tokens, AA-checked in PalettesTest.
+    palette(
+        "ember", "Ember", false,
+        0xFF14100E, 0xFF1C1613, 0xFF261D18, 0xFF3A2C24,
+        0xFFF3E9E2, 0xFFB8A79B, 0xFFFF7A1A, 0xFF1A0D04,
+        0xFF7FCB8A, 0xFF7FB4E8, 0xFFF2C14E, 0xFFF0706A,
+        0xFF7C9BBF, 0xFF86B59A, 0xFFB58FB0, 0xFFDDAE6A, 0xFFD07C5F, 0xFFA9B86C, 0xFF9A8878, 0xFF5E4E42,
+        minLevel = 10,
+    ),
+    palette(
+        "aurora", "Aurora", false,
+        0xFF0B1020, 0xFF111833, 0xFF18213F, 0xFF263157,
+        0xFFE6ECFF, 0xFF98A3C7, 0xFF5EF2B0, 0xFF04140D,
+        0xFF6FE3A1, 0xFF7AB8FF, 0xFFF5C76B, 0xFFFF7C8A,
+        0xFF7F9DF0, 0xFF4FD1B5, 0xFFB794F6, 0xFFF2C98D, 0xFFEF8E9E, 0xFFA9D49A, 0xFF8E98C0, 0xFF4A5480,
+        minLevel = 25,
+    ),
+    palette(
+        "obsidian_gold", "Obsidian Gold", false,
+        0xFF0A0A0B, 0xFF121214, 0xFF1A1A1D, 0xFF2C2A24,
+        0xFFF2EFE6, 0xFFA9A396, 0xFFE2B84A, 0xFF1A1405,
+        0xFF7BC98F, 0xFF7FB0E0, 0xFFE2B84A, 0xFFE5776F,
+        0xFF5B8DEF, 0xFF3FB9A0, 0xFFC77DDB, 0xFFE5A84B, 0xFFE0736A, 0xFF9DB55A, 0xFF8A93A6, 0xFF5C6577,
+        minLevel = 40,
     ),
 )
 
