@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
+import io.github.itsmikefan.profit.core.SessionFact
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -126,4 +127,17 @@ interface SessionDao {
            WHERE s.date BETWEEN :from AND :to AND s.type != 'warmup'"""
     )
     fun muscleRows(from: LocalDate, to: LocalDate): Flow<List<MuscleRow>>
+
+    /** Every workout as the game sees it: working sets are non-warmup sets with reps; weight is never read. */
+    @Query(
+        """SELECT ws.date, ws.sequence, ws.startedAt, ws.finishedAt, ws.planId, ws.weekNumber,
+             (SELECT COUNT(*) FROM SetEntry s JOIN SessionExercise se ON se.id = s.sessionExerciseId
+              WHERE se.sessionId = ws.id AND s.type != 'warmup' AND s.reps > 0) AS workingSets,
+             (ws.notes IS NOT NULL) AS noted
+           FROM WorkoutSession ws"""
+    )
+    fun gameFacts(): Flow<List<SessionFact>>
+
+    @Query("SELECT COUNT(DISTINCT exerciseId) FROM SetEntry WHERE type != 'warmup' AND reps > 0")
+    fun distinctExercises(): Flow<Int>
 }

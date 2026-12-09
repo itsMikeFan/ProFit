@@ -1,5 +1,7 @@
 package io.github.itsmikefan.profit.feature.progress
 
+import io.github.itsmikefan.profit.feature.game.GameViewModel
+import io.github.itsmikefan.profit.feature.game.ProfileCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,7 +45,7 @@ private const val SET_TARGET_MIN = 12
 private const val SET_TARGET_MAX = 16
 
 @Composable
-fun ProgressScreen(plan: PlanViewModel, eat: EatViewModel, onSession: (String) -> Unit, onExercise: (String) -> Unit) {
+fun ProgressScreen(plan: PlanViewModel, eat: EatViewModel, game: GameViewModel, onSession: (String) -> Unit, onExercise: (String) -> Unit, onProfile: () -> Unit) {
     val db = (LocalContext.current.applicationContext as ProFitApplication).db
     val monday = remember { Program.weekStart(Program.gymDate(LocalDateTime.now())) }
     val muscles by remember { db.sessions().muscleRows(monday, monday.plusDays(6)) }.collectAsStateWithLifecycle(emptyList())
@@ -54,6 +56,7 @@ fun ProgressScreen(plan: PlanViewModel, eat: EatViewModel, onSession: (String) -
         .toList().sortedByDescending { it.second }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { ProfileCard(game, onProfile) }
         item { WeightProgress(planState?.plan?.startDate, eat) }
         item { Text(stringResource(R.string.sets_per_muscle), style = MaterialTheme.typography.titleMedium) }
         if (perMuscle.isEmpty()) item { Text(stringResource(R.string.no_sets_this_week), style = MaterialTheme.typography.bodyMedium) }

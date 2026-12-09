@@ -17,7 +17,7 @@ import io.github.itsmikefan.profit.ui.ProFitApp
 import io.github.itsmikefan.profit.ui.theme.ProFitTheme
 import io.github.itsmikefan.profit.ui.theme.ThemeStore
 
-class MainActivity : ComponentActivity() {
+class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
