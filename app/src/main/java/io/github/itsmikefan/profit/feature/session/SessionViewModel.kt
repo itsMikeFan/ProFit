@@ -104,7 +104,7 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     val pendingRestSeconds get() = RestClock.pendingSeconds
     val restGuide get() = RestClock.guide
 
-    fun toggleRest(guide: String?) = RestClock.toggle(app, guide)
+    fun toggleRest(guide: String?, targetSec: Int?) = RestClock.toggle(app, guide, targetSec)
 
     init {
         viewModelScope.launch {
@@ -117,11 +117,11 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     override fun onCleared() = RestClock.close(app, sessionId)
 
     /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
-    suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?): SetEntry? {
+    suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?, restTargetSec: Int?): SetEntry? {
         val date = ui.value?.session?.date ?: return null
         val rest = RestClock.take(app)
         return repo.logSet(card.card.exercise.id, card.card.card.id, date, values.weightKg, values.reps, type, rest, card.loading)
-            .also { RestClock.start(app, guide) }
+            .also { RestClock.start(app, guide, restTargetSec) }
     }
 
     fun update(set: SetEntry, values: SetValues, type: String) = viewModelScope.launch {

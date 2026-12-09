@@ -47,6 +47,8 @@
     <string name="rest_target">Target %1$s</string>
     <string name="workout_in_progress">Workout in progress</string>
     <string name="workout_channel">Workout and rest timer</string>
+    <string name="rest_done_channel">Rest done alert</string>
+    <string name="rest_done">Rest done, next set</string>
     <string name="swap_exercise">Swap exercise</string>
     <string name="loading_pin">Pin-loaded</string>
     <string name="loading_plate">Plate-loaded</string>

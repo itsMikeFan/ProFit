@@ -1,5 +1,6 @@
 package io.github.itsmikefan.profit.feature.session
 
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -21,9 +22,13 @@ import io.github.itsmikefan.profit.reminders.Reminders
  */
 object RestClock {
     private const val CHANNEL = "workout"
+    // Separate loud channel: Huawei Health (and other watch apps) skip silent ongoing notifications.
+    private const val DONE_CHANNEL = "rest_done"
+    private const val DONE_ID = 4202
     const val NOTIFICATION_ID = 4201
     const val ACTION_START = "io.github.itsmikefan.profit.REST_START"
     const val ACTION_STOP = "io.github.itsmikefan.profit.REST_STOP"
+    const val ACTION_DONE = "io.github.itsmikefan.profit.REST_DONE"
 
     var startedAt by mutableStateOf<Long?>(null)
         private set
@@ -33,6 +38,8 @@ object RestClock {
     /** Rest guide of the card whose timer ran last, e.g. "2–3 min". */
     var guide by mutableStateOf<String?>(null)
         private set
+    /** Seconds after which "Rest done" buzzes (the low end of the card's rest guide). */
+    private var target: Int? = null
 
     private var sessionId: String? = null
     private var workoutStartedAt = 0L
@@ -53,13 +60,18 @@ object RestClock {
         sessionId = null
         startedAt = null
         pendingSeconds = null
+        cancelDone(context)
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
-    fun start(context: Context, newGuide: String?) {
-        startedAt = System.currentTimeMillis()
+    fun start(context: Context, newGuide: String?, newTarget: Int? = null) {
+        val now = System.currentTimeMillis()
+        startedAt = now
         newGuide?.let { guide = it }
+        newTarget?.let { target = it }
         pendingSeconds = null
+        cancelDone(context)
+        target?.takeIf { it > 0 }?.let { scheduleDone(context, now + it * 1000L) }
         refresh(context)
     }
 
@@ -67,10 +79,50 @@ object RestClock {
         val started = startedAt ?: return
         pendingSeconds = ((System.currentTimeMillis() - started) / 1000).toInt()
         startedAt = null
+        cancelDone(context)
         refresh(context)
     }
 
-    fun toggle(context: Context, newGuide: String?) = if (startedAt == null) start(context, newGuide) else stop(context)
+    fun toggle(context: Context, newGuide: String?, newTarget: Int?) =
+        if (startedAt == null) start(context, newGuide, newTarget) else stop(context)
+
+    private fun scheduleDone(context: Context, at: Long) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val pending = action(context, ACTION_DONE)
+        // shortcut: without the exact-alarm permission Android may fire this late while the phone dozes.
+        if (Reminders.canExact(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+    }
+
+    private fun cancelDone(context: Context) {
+        context.getSystemService(AlarmManager::class.java).cancel(action(context, ACTION_DONE))
+        NotificationManagerCompat.from(context).cancel(DONE_ID)
+    }
+
+    /** The alarm fired: buzz the phone (and a paired watch) once while the stopwatch keeps running. */
+    fun notifyDone(context: Context) {
+        if (startedAt == null || !Reminders.canPost(context)) return
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(DONE_CHANNEL, context.getString(R.string.rest_done_channel), NotificationManager.IMPORTANCE_HIGH)
+        )
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val n = NotificationCompat.Builder(context, DONE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.rest_done))
+            .setContentText(guide?.let { context.getString(R.string.rest_target, it) })
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setTimeoutAfter(2 * 60_000L)
+            .setContentIntent(open?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) })
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(DONE_ID, n)
+        } catch (e: SecurityException) {
+            // Permission revoked between the check and the post; nothing to show.
+        }
+    }
 
     /** Rest to store on the set being logged; a running stopwatch is stopped and its time used. */
     fun take(context: Context): Int? {
@@ -129,6 +181,7 @@ class RestActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             RestClock.ACTION_STOP -> RestClock.stop(context)
             RestClock.ACTION_START -> RestClock.start(context, null)
+            RestClock.ACTION_DONE -> RestClock.notifyDone(context)
         }
     }
 }
