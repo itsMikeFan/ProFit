@@ -28,7 +28,15 @@ data class PlanState(
     val rules: List<WeekRule>,
     val days: List<DayWithExercises>,
     val exercises: Map<String, Exercise>,
+    /** Sessions from the last week, to tell which plan days are already done. */
+    val recent: List<WorkoutSession> = emptyList(),
 ) {
+    /** Plan days earlier this program week with no session yet, which can be done today instead. */
+    val missed: List<Pair<DayWithExercises, LocalDate>> get() {
+        val weekFrom = plan.startDate.plusWeeks(week - 1L)
+        val done = recent.filter { it.date >= weekFrom }.mapNotNull { it.dayId }.toSet()
+        return Program.missed(days, plan.startDate, today, { it.day.weekday }) { it.day.id in done }
+    }
     val rule: WeekRule? get() = ruleFor(week)
     val next: Pair<DayWithExercises, LocalDate>? get() = Program.nextScheduled(days, today) { it.day.weekday }
     fun ruleFor(week: Int): WeekRule? = rules.forWeek(week)
@@ -54,7 +62,8 @@ class PlanViewModel(app: Application) : AndroidViewModel(app) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<PlanState?> = dao.activePlan().flatMapLatest<Plan?, PlanState?> { plan ->
         if (plan == null) return@flatMapLatest flowOf(null)
-        combine(dao.days(plan.id), dao.weekRules(plan.id), dao.exercises()) { days, rules, exercises ->
+        val since = Program.gymDate(LocalDateTime.now()).minusDays(7)
+        combine(dao.days(plan.id), dao.weekRules(plan.id), dao.exercises(), profit.db.sessions().sessionsSince(since)) { days, rules, exercises, recent ->
             val today = Program.gymDate(LocalDateTime.now())
             PlanState(
                 plan = plan,
@@ -63,6 +72,7 @@ class PlanViewModel(app: Application) : AndroidViewModel(app) {
                 rules = rules,
                 days = days.map { d -> d.copy(exercises = d.exercises.sortedBy { it.planned.position }) },
                 exercises = exercises.associateBy { it.id },
+                recent = recent,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

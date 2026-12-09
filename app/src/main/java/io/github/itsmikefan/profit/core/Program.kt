@@ -32,6 +32,18 @@ object Program {
             days.firstOrNull { weekday(it) == date.dayOfWeek.value }?.let { it to date }
         }
 
+    /**
+     * Plan days whose date in the current program week is already behind [today] and that have no session
+     * yet ([done]), oldest first. Only this program week, so a late workout keeps the week's rules.
+     */
+    fun <T> missed(days: List<T>, start: LocalDate, today: LocalDate, weekday: (T) -> Int, done: (T) -> Boolean): List<Pair<T, LocalDate>> {
+        val from = start.plusWeeks(weekNumber(start, today) - 1L)
+        return (0L until ChronoUnit.DAYS.between(from, today).coerceAtLeast(0)).flatMap { offset ->
+            val date = from.plusDays(offset)
+            days.filter { weekday(it) == date.dayOfWeek.value && !done(it) }.map { it to date }
+        }
+    }
+
     /** Deload weeks show half the sets, rounded up. */
     fun setsForWeek(sets: Int, setFactor: Double): Int = ceil(sets * setFactor).toInt().coerceAtLeast(1)
 }

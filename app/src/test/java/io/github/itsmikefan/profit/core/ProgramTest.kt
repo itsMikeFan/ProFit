@@ -53,6 +53,22 @@ class ProgramTest {
     }
 
     @Test
+    fun missedListsPastUndoneDaysOfThisProgramWeekOnly() {
+        val days = listOf("Upper A" to 1, "Lower A" to 2, "Upper B" to 4, "Lower B" to 5)
+        val sat = monday.plusDays(5)
+        fun missed(today: java.time.LocalDate, start: java.time.LocalDate = monday, done: Set<String> = emptySet()) =
+            Program.missed(days, start, today, { it.second }) { it.first in done }.map { it.first.first to it.second }
+        assertEquals(listOf("Lower B" to monday.plusDays(4)), missed(sat, done = setOf("Upper A", "Lower A", "Upper B")))
+        assertEquals(listOf("Upper A", "Lower A", "Upper B", "Lower B"), missed(sat).map { it.first })
+        // Today's own day is not missed yet, and last week's days are never offered.
+        assertEquals(emptyList<Pair<String, java.time.LocalDate>>(), missed(monday.plusDays(7)))
+        assertEquals(listOf("Upper A"), missed(monday.plusDays(8)).map { it.first })
+        // A plan that starts mid-week counts its weeks from the start date, and nothing is missed before it.
+        assertEquals(listOf("Upper B", "Lower B"), missed(sat, start = monday.plusDays(3)).map { it.first })
+        assertEquals(emptyList<Pair<String, java.time.LocalDate>>(), missed(monday, start = monday.plusDays(3)))
+    }
+
+    @Test
     fun deloadHalvesSetsRoundingUp() {
         assertEquals(2, Program.setsForWeek(4, 0.5))
         assertEquals(2, Program.setsForWeek(3, 0.5))
