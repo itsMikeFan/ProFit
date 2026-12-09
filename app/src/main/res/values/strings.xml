@@ -55,6 +55,8 @@
     <string name="next_exercise">Next exercise</string>
     <string name="open_full_workout">Open full workout</string>
     <string name="close">Close</string>
+    <string name="next_set_line">%1$s · set %2$d · %3$s</string>
+    <string name="log_short">Log set</string>
     <string name="swap_exercise">Swap exercise</string>
     <string name="loading_pin">Pin-loaded</string>
     <string name="loading_plate">Plate-loaded</string>

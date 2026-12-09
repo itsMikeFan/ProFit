@@ -12,7 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
+import io.github.itsmikefan.profit.core.SetValues
+import java.time.LocalDate
+import kotlinx.coroutines.launch
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.reminders.Reminders
 
@@ -32,6 +36,20 @@ object RestClock {
     const val ACTION_START = "io.github.itsmikefan.profit.REST_START"
     const val ACTION_STOP = "io.github.itsmikefan.profit.REST_STOP"
     const val ACTION_DONE = "io.github.itsmikefan.profit.REST_DONE"
+    const val ACTION_LOG = "io.github.itsmikefan.profit.LOG_SET"
+
+    /** The set the notification's Log button saves, kept up to date by the session screen. */
+    data class NextSet(
+        val cardId: String,
+        val exerciseId: String,
+        val date: LocalDate,
+        val label: String,
+        val values: SetValues,
+        val loading: String?,
+        val guide: String?,
+        val target: Int?,
+    )
+    private var next: NextSet? = null
 
     var startedAt by mutableStateOf<Long?>(null)
         private set
@@ -58,12 +76,28 @@ object RestClock {
         refresh(context)
     }
 
+    fun updateNext(context: Context, n: NextSet?) {
+        if (n == next) return
+        next = n
+        refresh(context)
+    }
+
+    /** Notification's Log button: saves [next] as shown, then starts rest like logging in the app. */
+    suspend fun logNext(context: Context) {
+        val n = next ?: return
+        next = null // until the session screen works out the following set; stops a double tap logging twice
+        val repo = (context.applicationContext as ProFitApplication).sessions
+        repo.logSet(n.exerciseId, n.cardId, n.date, n.values.weightKg, n.values.reps, "normal", take(context), n.loading)
+        start(context, n.guide, n.target)
+    }
+
     /** Hides the notification and forgets the timer, if [id] is the open workout. */
     fun close(context: Context, id: String) {
         if (sessionId != id) return
         sessionId = null
         startedAt = null
         pendingSeconds = null
+        next = null
         cancelDone(context)
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
@@ -157,16 +191,23 @@ object RestClock {
             .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setShowWhen(true)
             .setUsesChronometer(true)
-        if (resting != null) {
+        val detail = if (resting != null) {
             b.setWhen(resting)
                 .setContentTitle(context.getString(R.string.resting))
-                .setContentText(guide?.let { context.getString(R.string.rest_target, it) })
                 .addAction(0, context.getString(R.string.stop), action(context, ACTION_STOP))
+            guide?.let { context.getString(R.string.rest_target, it) }
         } else {
             b.setWhen(workoutStartedAt)
                 .setContentTitle(context.getString(R.string.workout_in_progress))
-                .setContentText(pendingSeconds?.let { context.getString(R.string.rest_saved_next, Workout.formatSeconds(it.toLong())) })
                 .addAction(0, context.getString(R.string.start_rest), action(context, ACTION_START))
+            pendingSeconds?.let { context.getString(R.string.rest_saved_next, Workout.formatSeconds(it.toLong())) }
+        }
+        val n = next
+        if (n == null) b.setContentText(detail)
+        else {
+            // The next set gets the main line; rest target or saved rest moves to the header.
+            b.setContentText(n.label).setSubText(detail)
+                .addAction(0, context.getString(R.string.log_short), action(context, ACTION_LOG))
         }
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, b.build())
@@ -192,6 +233,12 @@ class RestActionReceiver : BroadcastReceiver() {
             RestClock.ACTION_STOP -> RestClock.stop(context)
             RestClock.ACTION_START -> RestClock.start(context, null)
             RestClock.ACTION_DONE -> RestClock.notifyDone(context)
+            RestClock.ACTION_LOG -> {
+                val result = goAsync()
+                (context.applicationContext as ProFitApplication).appScope.launch {
+                    try { RestClock.logNext(context) } finally { result.finish() }
+                }
+            }
         }
     }
 }
