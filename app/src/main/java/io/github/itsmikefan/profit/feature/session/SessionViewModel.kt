@@ -120,7 +120,7 @@ class SessionViewModel(
     val pendingRestSeconds get() = RestClock.pendingSeconds
     val restGuide get() = RestClock.guide
 
-    fun toggleRest(guide: String?, targetSec: Int?) = RestClock.toggle(app, guide, targetSec)
+    fun toggleRest(guide: String?, targetSec: Int? = null) = RestClock.toggle(app, guide, targetSec)
 
     init {
         viewModelScope.launch {
