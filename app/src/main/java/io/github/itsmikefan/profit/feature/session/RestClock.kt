@@ -21,7 +21,10 @@ import io.github.itsmikefan.profit.reminders.Reminders
  * start or stop it. One open workout at a time.
  */
 object RestClock {
-    private const val CHANNEL = "workout"
+    // Default importance (sound and vibration off on the channel): many phones hide silent (low) notifications
+    // on the lock screen, and the timer must show there. Channel importance can't change, hence a new id.
+    private const val CHANNEL = "workout_live"
+    private const val OLD_CHANNEL = "workout"
     // Separate loud channel: Huawei Health (and other watch apps) skip silent ongoing notifications.
     private const val DONE_CHANNEL = "rest_done"
     private const val DONE_ID = 4202
@@ -45,6 +48,7 @@ object RestClock {
     private var workoutStartedAt = 0L
 
     val isOpen get() = sessionId != null
+    val openSessionId get() = sessionId
 
     /** Shows the notification for an unfinished workout. */
     fun open(context: Context, id: String, workoutStart: Long) {
@@ -132,11 +136,17 @@ object RestClock {
 
     fun refresh(context: Context) {
         if (!isOpen || !Reminders.canPost(context)) return
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.workout_channel), NotificationManager.IMPORTANCE_LOW)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.deleteNotificationChannel(OLD_CHANNEL)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.workout_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
         )
-        // Same intent as the launcher icon: brings the running workout back instead of restarting the app.
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        // Opens the set screen over the lock screen; when unlocked it hands over to the full app.
+        val open = Intent(context, LockSetActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val resting = startedAt
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -144,7 +154,7 @@ object RestClock {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(open?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) })
+            .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setShowWhen(true)
             .setUsesChronometer(true)
         if (resting != null) {
