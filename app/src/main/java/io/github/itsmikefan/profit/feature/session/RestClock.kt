@@ -66,7 +66,6 @@ object RestClock {
     private var workoutStartedAt = 0L
 
     val isOpen get() = sessionId != null
-    val openSessionId get() = sessionId
 
     /** Shows the notification for an unfinished workout. */
     fun open(context: Context, id: String, workoutStart: Long) {
@@ -179,8 +178,8 @@ object RestClock {
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
         )
-        // Opens the set screen over the lock screen; when unlocked it hands over to the full app.
-        val open = Intent(context, LockSetActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Same intent as the launcher icon: brings the running workout back instead of restarting the app.
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val resting = startedAt
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -188,7 +187,7 @@ object RestClock {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(open?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) })
             .setShowWhen(true)
             .setUsesChronometer(true)
         val detail = if (resting != null) {
