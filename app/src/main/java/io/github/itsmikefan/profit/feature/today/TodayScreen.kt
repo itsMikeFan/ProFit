@@ -59,7 +59,15 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
         }
         val (nextDay, nextDate) = next
         val current = todaySession
+        val catchUp: @Composable () -> Unit = {
+            if (current == null && s.missed.isNotEmpty()) {
+                MissedCard(s.missed.map { (d, date) -> d.day.name to weekdayName(date.dayOfWeek.value) }) { i ->
+                    scope.launch { onOpenSession(vm.start(s, s.missed[i].first)) }
+                }
+            }
+        }
         if (nextDate != s.today && current == null) {
+            catchUp()
             RestDayCard(nextDay.day.name, weekdayName(nextDate.dayOfWeek.value)) { scope.launch { onOpenSession(vm.start(s, nextDay)) } }
             DayCard(nextDay, s.ruleFor(s.weekOf(nextDate)), s, onExercise)
             return@Column
@@ -100,7 +108,29 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
                 }
             }
         }
+        catchUp()
         DayCard(day, rule, s, onExercise)
+    }
+}
+
+/** Plan days missed earlier this week; any of them can be done today instead (same week, same rules). */
+@Composable
+private fun MissedCard(missed: List<Pair<String, String>>, onDoToday: (Int) -> Unit) {
+    ProFitCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.missed_this_week), style = MaterialTheme.typography.titleMedium)
+            missed.forEachIndexed { i, (name, weekday) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.bodyLarge)
+                        Text(weekday, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    OutlinedButton(onClick = { onDoToday(i) }, modifier = Modifier.height(48.dp)) {
+                        Text(stringResource(R.string.do_it_today))
+                    }
+                }
+            }
+        }
     }
 }
 

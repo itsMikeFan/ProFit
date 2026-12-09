@@ -26,6 +26,8 @@
     <string name="week_of_round">Week %1$d · round %2$d, week %3$d of %4$d</string>
     <string name="rest_day">Rest day</string>
     <string name="rest_day_body">Nothing scheduled today. Next up: %1$s on %2$s.</string>
+    <string name="missed_this_week">Missed this week</string>
+    <string name="do_it_today">Do it today</string>
     <string name="train_anyway">Train %1$s today instead</string>
     <string name="delete_workout">Delete workout</string>
     <string name="delete_workout_title">Delete this workout?</string>
