@@ -138,13 +138,14 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
             }
             itemsIndexed(u.cards, key = { _, c -> c.card.card.id }) { index, c ->
                 val guide = c.card.planned?.let { p -> restGuide(p.restMinSec, p.restMaxSec) }
+                val restTarget = c.card.planned?.restMinSec
                 ExerciseCard(
                     ui = c,
                     rule = u.rule,
                     exercises = exercises,
                     onLog = { values, type ->
                         scope.launch {
-                            val set = vm.log(c, values, type, guide) ?: return@launch
+                            val set = vm.log(c, values, type, guide, restTarget) ?: return@launch
                             val r = snackbar.showSnackbar(savedText, undoText, duration = SnackbarDuration.Short)
                             if (r == SnackbarResult.ActionPerformed) vm.delete(set)
                         }
@@ -168,7 +169,7 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
                     },
                     onSwap = { e, alsoInPlan -> vm.swap(c.card, e, alsoInPlan) },
                     onLoading = { vm.setLoading(c.card, it) },
-                    onTimer = { vm.toggleRest(guide) },
+                    onTimer = { vm.toggleRest(guide, restTarget) },
                     timerRunning = vm.restStartedAt != null,
                     onExercise = onExercise,
                 )

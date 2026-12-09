@@ -41,6 +41,17 @@ data class CardUi(
     val lastBodyweightKg: Double? = null,
 )
 
+/** Values for the card's next unlogged set, as the session screen pre-fills its next row. */
+fun CardUi.nextPrefill(): SetValues {
+    val done = card.sets.lastOrNull()?.let { SetValues(it.weightKg, it.reps) }
+    val v = Workout.prefill(card.sets.size, done, lastTime.map { SetValues(it.weightKg, it.reps) }, card.planned?.repMin)
+    val suggested = suggestion?.weightKg
+    // Set 1 takes the suggested weight; after an increase, aim for the bottom of the range.
+    return if (done == null && suggested != null) {
+        v.copy(weightKg = suggested, reps = if (suggestion?.kind == Suggestion.Kind.Increase) card.planned?.repMin ?: v.reps else v.reps)
+    } else v
+}
+
 data class SessionUi(val session: WorkoutSession, val rule: WeekRule?, val cards: List<CardUi>)
 
 data class Summary(
@@ -52,7 +63,12 @@ data class Summary(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SessionViewModel(private val app: Application, private val sessionId: String) : AndroidViewModel(app) {
+class SessionViewModel(
+    private val app: Application,
+    private val sessionId: String,
+    /** False for the lock-screen view, which must not hide the workout notification when it closes. */
+    private val ownsRestClock: Boolean = true,
+) : AndroidViewModel(app) {
     private val profit = app as ProFitApplication
     private val dao = profit.db.sessions()
     private val training = profit.db.training()
@@ -104,7 +120,7 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
     val pendingRestSeconds get() = RestClock.pendingSeconds
     val restGuide get() = RestClock.guide
 
-    fun toggleRest(guide: String?) = RestClock.toggle(app, guide)
+    fun toggleRest(guide: String?, targetSec: Int? = null) = RestClock.toggle(app, guide, targetSec)
 
     init {
         viewModelScope.launch {
@@ -114,14 +130,16 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
         }
     }
 
-    override fun onCleared() = RestClock.close(app, sessionId)
+    override fun onCleared() {
+        if (ownsRestClock) RestClock.close(app, sessionId)
+    }
 
     /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
-    suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?): SetEntry? {
+    suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?, restTargetSec: Int?): SetEntry? {
         val date = ui.value?.session?.date ?: return null
         val rest = RestClock.take(app)
         return repo.logSet(card.card.exercise.id, card.card.card.id, date, values.weightKg, values.reps, type, rest, card.loading)
-            .also { RestClock.start(app, guide) }
+            .also { RestClock.start(app, guide, restTargetSec) }
     }
 
     fun update(set: SetEntry, values: SetValues, type: String) = viewModelScope.launch {

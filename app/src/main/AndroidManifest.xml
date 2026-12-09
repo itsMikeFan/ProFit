@@ -43,6 +43,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- Rest timer and set logging over the lock screen, opened from the workout notification. -->
+        <activity
+            android:name=".feature.session.LockSetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=".lockset" />
+
         <receiver
             android:name=".feature.session.RestActionReceiver"
             android:exported="false" />
