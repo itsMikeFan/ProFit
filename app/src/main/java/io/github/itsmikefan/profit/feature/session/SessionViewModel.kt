@@ -64,12 +64,7 @@ data class Summary(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SessionViewModel(
-    private val app: Application,
-    private val sessionId: String,
-    /** False for the lock-screen view, which must not hide the workout notification when it closes. */
-    private val ownsRestClock: Boolean = true,
-) : AndroidViewModel(app) {
+class SessionViewModel(private val app: Application, private val sessionId: String) : AndroidViewModel(app) {
     private val profit = app as ProFitApplication
     private val dao = profit.db.sessions()
     private val training = profit.db.training()
@@ -153,9 +148,7 @@ class SessionViewModel(
         }
     }
 
-    override fun onCleared() {
-        if (ownsRestClock) RestClock.close(app, sessionId)
-    }
+    override fun onCleared() = RestClock.close(app, sessionId)
 
     /** Saves the set, starts the rest timer for the next one, and returns the set (for Undo). */
     suspend fun log(card: CardUi, values: SetValues, type: String, guide: String?, restTargetSec: Int?): SetEntry? {

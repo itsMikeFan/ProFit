@@ -49,12 +49,6 @@
     <string name="workout_channel">Workout and rest timer</string>
     <string name="rest_done_channel">Rest done alert</string>
     <string name="rest_done">Rest done, next set</string>
-    <string name="set_n_of_m">Set %1$d of %2$d</string>
-    <string name="n_reps">%1$d reps</string>
-    <string name="previous_exercise">Previous exercise</string>
-    <string name="next_exercise">Next exercise</string>
-    <string name="open_full_workout">Open full workout</string>
-    <string name="close">Close</string>
     <string name="next_set_line">%1$s · set %2$d · %3$s</string>
     <string name="log_short">Log set</string>
     <string name="swap_exercise">Swap exercise</string>
