@@ -2,6 +2,8 @@ package io.github.itsmikefan.profit.feature.exercise
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -77,13 +80,16 @@ fun ExerciseScreen(exerciseId: String) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(ex.name, style = MaterialTheme.typography.headlineSmall) }
+        // Phones (under 480dp wide) keep the full-width photo; tablets and big screens get it capped and centred.
         if (ex.images.isNotEmpty()) item {
-            AsyncImage(
-                model = imageUrl(ex.images[photo % ex.images.size]),
-                contentDescription = stringResource(R.string.exercise_photo_hint, ex.name),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)).clickable { photo++ },
-            )
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                AsyncImage(
+                    model = imageUrl(ex.images[photo % ex.images.size]),
+                    contentDescription = stringResource(R.string.exercise_photo_hint, ex.name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)).clickable { photo++ },
+                )
+            }
         }
         item {
             Text(
