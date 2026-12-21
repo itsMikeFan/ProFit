@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.itsmikefan.profit.data.DayWithExercises
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
@@ -93,10 +100,24 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
                     Text(stringResource(R.string.warmup, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 when {
-                    current == null -> Button(
-                        onClick = { scope.launch { onOpenSession(vm.start(s, day)) } },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                    ) { Text(stringResource(R.string.start_workout)) }
+                    current == null -> {
+                        Button(
+                            onClick = { scope.launch { onOpenSession(vm.start(s, day)) } },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                        ) { Text(stringResource(R.string.start_workout)) }
+                        val others = s.days.filter { it.day.id != day.day.id }
+                        if (others.isNotEmpty()) {
+                            var swapping by remember { mutableStateOf(false) }
+                            TextButton(onClick = { swapping = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                                Icon(Icons.Rounded.SwapHoriz, null, modifier = Modifier.size(20.dp))
+                                Text(stringResource(R.string.swap_workout), Modifier.padding(start = 8.dp))
+                            }
+                            if (swapping) SwapDialog(others, onDismiss = { swapping = false }) { picked ->
+                                swapping = false
+                                scope.launch { onOpenSession(vm.start(s, picked)) }
+                            }
+                        }
+                    }
                     current.finishedAt == null -> Button(
                         onClick = { onOpenSession(current.id) },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -132,6 +153,37 @@ private fun MissedCard(missed: List<Pair<String, String>>, onDoToday: (Int) -> U
             }
         }
     }
+}
+
+/**
+ * Do another plan day today instead (JOHNNY asked 2026-12-21: "Lower on an Upper day"). The session gets the
+ * picked day's id and this week's rules, so the skipped day shows under "Missed this week" from tomorrow.
+ */
+@Composable
+private fun SwapDialog(days: List<DayWithExercises>, onDismiss: () -> Unit, onPick: (DayWithExercises) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.SwapHoriz, null) },
+        title = { Text(stringResource(R.string.swap_workout_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                days.forEach { d ->
+                    TextButton(onClick = { onPick(d) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(d.day.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(R.string.swap_workout_planned, weekdayName(d.day.weekday)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Shown on days with nothing scheduled, so Sunday does not offer Monday's workout as today's. */

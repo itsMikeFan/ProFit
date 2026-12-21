@@ -36,6 +36,9 @@
     <string name="warmup">Warm-up: %1$s</string>
     <string name="workout">Workout</string>
     <string name="start_workout">Start workout</string>
+    <string name="swap_workout">Do a different workout today</string>
+    <string name="swap_workout_title">Swap today\'s workout</string>
+    <string name="swap_workout_planned">Planned for %1$s</string>
     <string name="resume_workout">Resume workout</string>
     <string name="workout_done_today">Workout logged today. Nice work.</string>
     <string name="set_saved">Set saved</string>
