@@ -69,8 +69,8 @@ class WorkoutTest {
     }
 
     @Test fun parseTargetsRejectsNonsense() {
-        assertEquals(Targets(3, 8, 12, 90), Workout.parseTargets("3", "8", " 12 ", "90"))
-        assertEquals(Targets(3, 10, 10, 0), Workout.parseTargets("3", "10", "10", "0"))
+        assertEquals(SlotTargets(3, 8, 12, 90), Workout.parseTargets("3", "8", " 12 ", "90"))
+        assertEquals(SlotTargets(3, 10, 10, 0), Workout.parseTargets("3", "10", "10", "0"))
         assertNull(Workout.parseTargets("0", "8", "12", "90"))
         assertNull(Workout.parseTargets("3", "12", "8", "90"))
         assertNull(Workout.parseTargets("3", "8", "", "90"))

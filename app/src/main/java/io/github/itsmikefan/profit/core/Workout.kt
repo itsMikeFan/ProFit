@@ -5,7 +5,7 @@ import kotlin.math.roundToLong
 
 data class SetValues(val weightKg: Double, val reps: Int)
 
-data class Targets(val sets: Int, val repMin: Int, val repMax: Int, val restSec: Int)
+data class SlotTargets(val sets: Int, val repMin: Int, val repMax: Int, val restSec: Int)
 
 /** Pure set-logging maths, unit-tested. */
 object Workout {
@@ -20,10 +20,10 @@ object Workout {
         previousRow ?: lastTime.getOrNull(index) ?: lastTime.firstOrNull() ?: SetValues(0.0, repMin ?: 8)
 
     /** Sets, lowest and highest reps, and rest seconds typed in the workout editor; null while any of them makes no sense. */
-    fun parseTargets(sets: String, repMin: String, repMax: String, restSec: String): Targets? {
+    fun parseTargets(sets: String, repMin: String, repMax: String, restSec: String): SlotTargets? {
         fun int(text: String, range: IntRange) = text.trim().toIntOrNull()?.takeIf { it in range }
         val lo = int(repMin, 1..999) ?: return null
-        return Targets(int(sets, 1..20) ?: return null, lo, int(repMax, lo..999) ?: return null, int(restSec, 0..3600) ?: return null)
+        return SlotTargets(int(sets, 1..20) ?: return null, lo, int(repMax, lo..999) ?: return null, int(restSec, 0..3600) ?: return null)
     }
 
     /** One stepper press, never below zero, rounded to 0.01 to avoid float drift. */

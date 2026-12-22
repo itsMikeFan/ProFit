@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.itsmikefan.profit.ProFitApplication
 import io.github.itsmikefan.profit.R
-import io.github.itsmikefan.profit.core.Targets
+import io.github.itsmikefan.profit.core.SlotTargets
 import io.github.itsmikefan.profit.core.Workout
 import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.PlanDay
@@ -111,9 +111,9 @@ private class SlotRow(val exercise: Exercise, val planned: PlannedExercise?) {
     var repMin by mutableStateOf((planned?.repMin ?: 8).toString())
     var repMax by mutableStateOf((planned?.repMax ?: 12).toString())
     var rest by mutableStateOf((planned?.restMinSec ?: 90).toString())
-    val targets: Targets? get() = Workout.parseTargets(sets, repMin, repMax, rest)
+    val targets: SlotTargets? get() = Workout.parseTargets(sets, repMin, repMax, rest)
 
-    fun toPlanned(dayId: String, position: Int, t: Targets): PlannedExercise {
+    fun toPlanned(dayId: String, position: Int, t: SlotTargets): PlannedExercise {
         val base = planned ?: PlannedExercise(
             id = key, dayId = dayId, exerciseId = exercise.id, position = position, sets = t.sets, repMin = t.repMin, repMax = t.repMax,
             rirMin = 1, rirMax = 2, restMinSec = t.restSec, restMaxSec = t.restSec, supersetGroup = null, alternatives = emptyList(), note = null,
