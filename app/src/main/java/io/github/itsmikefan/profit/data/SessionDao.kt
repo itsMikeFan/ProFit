@@ -35,9 +35,6 @@ interface SessionDao {
     @Query("SELECT * FROM WorkoutSession WHERE date = :date ORDER BY sequence DESC LIMIT 1")
     suspend fun latestOn(date: LocalDate): WorkoutSession?
 
-    @Query("SELECT * FROM WorkoutSession WHERE date = :date ORDER BY sequence DESC LIMIT 1")
-    fun latestOnFlow(date: LocalDate): Flow<WorkoutSession?>
-
     @Query("SELECT * FROM WorkoutSession WHERE date >= :from")
     fun sessionsSince(from: LocalDate): Flow<List<WorkoutSession>>
 

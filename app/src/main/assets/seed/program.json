@@ -4280,6 +4280,429 @@
    "incrementKg": 2,
    "isBodyweight": false,
    "isUnilateral": false
+  },
+  {
+   "key": "bw_squat",
+   "name": "Bodyweight squat",
+   "datasetId": "Bodyweight_Squat",
+   "primaryMuscles": [
+    "quadriceps"
+   ],
+   "secondaryMuscles": [
+    "glutes",
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Stand with your feet shoulder width apart. You can place your hands behind your head. This will be your starting position.",
+    "Begin the movement by flexing your knees and hips, sitting back with your hips.",
+    "Continue down to full depth if you are able,and quickly reverse the motion until you return to the starting position. As you squat, keep your head and chest up and push your knees out."
+   ],
+   "images": [
+    "Bodyweight_Squat/0.jpg",
+    "Bodyweight_Squat/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "jump_squat",
+   "name": "Jump squat",
+   "datasetId": "Freehand_Jump_Squat",
+   "primaryMuscles": [
+    "quadriceps"
+   ],
+   "secondaryMuscles": [
+    "calves",
+    "glutes",
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Cross your arms over your chest.",
+    "With your head up and your back straight, position your feet at shoulder width.",
+    "Keeping your back straight and chest up, squat down as you inhale until your upper thighs are parallel, or lower, to the floor.",
+    "Now pressing mainly with the ball of your feet, jump straight up in the air as high as possible, using the thighs like springs. Exhale during this portion of the movement.",
+    "When you touch the floor again, immediately squat down and jump again.",
+    "Repeat for the recommended amount of repetitions."
+   ],
+   "images": [
+    "Freehand_Jump_Squat/0.jpg",
+    "Freehand_Jump_Squat/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "bw_lunge",
+   "name": "Bodyweight lunge",
+   "datasetId": "Bodyweight_Walking_Lunge",
+   "primaryMuscles": [
+    "quadriceps"
+   ],
+   "secondaryMuscles": [
+    "calves",
+    "glutes",
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Begin standing with your feet shoulder width apart and your hands on your hips.",
+    "Step forward with one leg, flexing the knees to drop your hips. Descend until your rear knee nearly touches the ground. Your posture should remain upright, and your front knee should stay above the front foot.",
+    "Drive through the heel of your lead foot and extend both knees to raise yourself back up.",
+    "Step forward with your rear foot, repeating the lunge on the opposite leg."
+   ],
+   "images": [
+    "Bodyweight_Walking_Lunge/0.jpg",
+    "Bodyweight_Walking_Lunge/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": true
+  },
+  {
+   "key": "bw_step_up",
+   "name": "Chair step-up",
+   "datasetId": "Step-up_with_Knee_Raise",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings",
+    "quadriceps"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Stand facing a box or bench of an appropriate height with your feet together. This will be your starting position.",
+    "Begin the movement by stepping up, putting your left foot on the top of the bench. Extend through the hip and knee of your front leg to stand up on the box. As you stand on the box with your left leg, flex your right knee and hip, bringing your knee as high as you can.",
+    "Reverse this motion to step down off the box, and then repeat the sequence on the opposite leg."
+   ],
+   "images": [
+    "Step-up_with_Knee_Raise/0.jpg",
+    "Step-up_with_Knee_Raise/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": true
+  },
+  {
+   "key": "bw_glute_bridge",
+   "name": "Bodyweight glute bridge",
+   "datasetId": "Butt_Lift_Bridge",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lie flat on the floor on your back with the hands by your side and your knees bent. Your feet should be placed around shoulder width. This will be your starting position.",
+    "Pushing mainly with your heels, lift your hips off the floor while keeping your back straight. Breathe out as you perform this part of the motion and hold at the top for a second.",
+    "Slowly go back to the starting position as you breathe in."
+   ],
+   "images": [
+    "Butt_Lift_Bridge/0.jpg",
+    "Butt_Lift_Bridge/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "single_leg_glute_bridge",
+   "name": "Single-leg glute bridge",
+   "datasetId": "Single_Leg_Glute_Bridge",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lay on the floor with your feet flat and knees bent.",
+    "Raise one leg off of the ground, pulling the knee to your chest. This will be your starting position.",
+    "Execute the movement by driving through the heel, extending your hip upward and raising your glutes off of the ground.",
+    "Extend as far as possible, pause and then return to the starting position."
+   ],
+   "images": [
+    "Single_Leg_Glute_Bridge/0.jpg",
+    "Single_Leg_Glute_Bridge/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": true
+  },
+  {
+   "key": "bw_glute_kickback",
+   "name": "Kneeling glute kickback",
+   "datasetId": "Glute_Kickback",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Kneel on the floor or an exercise mat and bend at the waist with your arms extended in front of you (perpendicular to the torso) in order to get into a kneeling push-up position but with the arms spaced at shoulder width. Your head should be looking forward and the bend of the knees should create a 90-degree angle between the hamstrings and the calves. This will be your starting position.",
+    "As you exhale, lift up your right leg until the hamstrings are in line with the back while maintaining the 90-degree angle bend. Contract the glutes throughout this movement and hold the contraction at the top for a second. Tip: At the end of the movement the upper leg should be parallel to the floor while the calf should be perpendicular to it.",
+    "Go back to the initial position as you inhale and now repeat with the left leg.",
+    "Continue to alternate legs until all of the recommended repetitions have been performed."
+   ],
+   "images": [
+    "Glute_Kickback/0.jpg",
+    "Glute_Kickback/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": true
+  },
+  {
+   "key": "bw_calf_raise",
+   "name": "Bodyweight calf raise",
+   "datasetId": null,
+   "primaryMuscles": [
+    "calves"
+   ],
+   "secondaryMuscles": [],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Stand with the balls of your feet on a step or the floor, and rest a hand on a wall for balance.",
+    "Rise onto your toes as high as you can and pause for a second at the top.",
+    "Lower slowly until your heels are below the step, or touch the floor. Do one leg at a time once it gets easy."
+   ],
+   "images": [
+    "Standing_Dumbbell_Calf_Raise/0.jpg",
+    "Standing_Dumbbell_Calf_Raise/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "incline_push_up",
+   "name": "Incline push-up",
+   "datasetId": "Incline_Push-Up",
+   "primaryMuscles": [
+    "chest"
+   ],
+   "secondaryMuscles": [
+    "shoulders",
+    "triceps"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Stand facing bench or sturdy elevated platform. Place hands on edge of bench or platform, slightly wider than shoulder width.",
+    "Position forefoot back from bench or platform with arms and body straight. Arms should be perpendicular to body. Keeping body straight, lower chest to edge of box or platform by bending arms.",
+    "Push body up until arms are extended. Repeat."
+   ],
+   "images": [
+    "Incline_Push-Up/0.jpg",
+    "Incline_Push-Up/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "decline_push_up",
+   "name": "Feet-elevated push-up",
+   "datasetId": "Push-Ups_With_Feet_Elevated",
+   "primaryMuscles": [
+    "chest"
+   ],
+   "secondaryMuscles": [
+    "shoulders",
+    "triceps"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lie on the floor face down and place your hands about 36 inches apart from each other holding your torso up at arms length.",
+    "Place your toes on top of a flat bench. This will allow your body to be elevated. Note: The higher the elevation of the flat bench, the higher the resistance of the exercise is.",
+    "Lower yourself until your chest almost touches the floor as you inhale.",
+    "Using your pectoral muscles, press your upper body back up to the starting position and squeeze your chest. Breathe out as you perform this step.",
+    "After a second pause at the contracted position, repeat the movement for the prescribed amount of repetitions."
+   ],
+   "images": [
+    "Push-Ups_With_Feet_Elevated/0.jpg",
+    "Push-Ups_With_Feet_Elevated/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "close_push_up",
+   "name": "Close-grip push-up",
+   "datasetId": "Push-Ups_-_Close_Triceps_Position",
+   "primaryMuscles": [
+    "triceps"
+   ],
+   "secondaryMuscles": [
+    "chest",
+    "shoulders"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lie on the floor face down and place your hands closer than shoulder width for a close hand position. Make sure that you are holding your torso up at arms' length.",
+    "Lower yourself until your chest almost touches the floor as you inhale.",
+    "Using your triceps and some of your pectoral muscles, press your upper body back up to the starting position and squeeze your chest. Breathe out as you perform this step.",
+    "After a second pause at the contracted position, repeat the movement for the prescribed amount of repetitions."
+   ],
+   "images": [
+    "Push-Ups_-_Close_Triceps_Position/0.jpg",
+    "Push-Ups_-_Close_Triceps_Position/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "chair_dips",
+   "name": "Chair dips",
+   "datasetId": "Bench_Dips",
+   "primaryMuscles": [
+    "triceps"
+   ],
+   "secondaryMuscles": [
+    "chest",
+    "shoulders"
+   ],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "For this exercise you will need to place a bench behind your back. With the bench perpendicular to your body, and while looking away from it, hold on to the bench on its edge with the hands fully extended, separated at shoulder width. The legs will be extended forward, bent at the waist and perpendicular to your torso. This will be your starting position.",
+    "Slowly lower your body as you inhale by bending at the elbows until you lower yourself far enough to where there is an angle slightly smaller than 90 degrees between the upper arm and the forearm. Tip: Keep the elbows as close as possible throughout the movement. Forearms should always be pointing down.",
+    "Using your triceps to bring your torso up again, lift yourself back to the starting position.",
+    "Repeat for the recommended amount of repetitions."
+   ],
+   "images": [
+    "Bench_Dips/0.jpg",
+    "Bench_Dips/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "superman",
+   "name": "Superman",
+   "datasetId": "Superman",
+   "primaryMuscles": [
+    "lower back"
+   ],
+   "secondaryMuscles": [
+    "glutes",
+    "hamstrings"
+   ],
+   "equipment": "body only",
+   "category": "stretching",
+   "instructions": [
+    "To begin, lie straight and face down on the floor or exercise mat. Your arms should be fully extended in front of you. This is the starting position.",
+    "Simultaneously raise your arms, legs, and chest off of the floor and hold this contraction for 2 seconds. Tip: Squeeze your lower back to get the best results from this exercise. Remember to exhale during this movement. Note: When holding the contracted position, you should look like superman when he is flying.",
+    "Slowly begin to lower your arms, legs and chest back down to the starting position while inhaling.",
+    "Repeat for the recommended amount of repetitions prescribed in your program."
+   ],
+   "images": [
+    "Superman/0.jpg",
+    "Superman/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "reverse_crunch",
+   "name": "Reverse crunch",
+   "datasetId": "Reverse_Crunch",
+   "primaryMuscles": [
+    "abdominals"
+   ],
+   "secondaryMuscles": [],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lie down on the floor with your legs fully extended and arms to the side of your torso with the palms on the floor. Your arms should be stationary for the entire exercise.",
+    "Move your legs up so that your thighs are perpendicular to the floor and feet are together and parallel to the floor. This is the starting position.",
+    "While inhaling, move your legs towards the torso as you roll your pelvis backwards and you raise your hips off the floor. At the end of this movement your knees will be touching your chest.",
+    "Hold the contraction for a second and move your legs back to the starting position while exhaling.",
+    "Repeat for the recommended amount of repetitions."
+   ],
+   "images": [
+    "Reverse_Crunch/0.jpg",
+    "Reverse_Crunch/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "bicycle_crunch",
+   "name": "Bicycle crunch",
+   "datasetId": "Air_Bike",
+   "primaryMuscles": [
+    "abdominals"
+   ],
+   "secondaryMuscles": [],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Lie flat on the floor with your lower back pressed to the ground. For this exercise, you will need to put your hands beside your head. Be careful however to not strain with the neck as you perform it. Now lift your shoulders into the crunch position.",
+    "Bring knees up to where they are perpendicular to the floor, with your lower legs parallel to the floor. This will be your starting position.",
+    "Now simultaneously, slowly go through a cycle pedal motion kicking forward with the right leg and bringing in the knee of the left leg. Bring your right elbow close to your left knee by crunching to the side, as you breathe out.",
+    "Go back to the initial position as you breathe in.",
+    "Crunch to the opposite side as you cycle your legs and bring closer your left elbow to your right knee and exhale.",
+    "Continue alternating in this manner until all of the recommended repetitions for each side have been completed."
+   ],
+   "images": [
+    "Air_Bike/0.jpg",
+    "Air_Bike/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
+  },
+  {
+   "key": "dead_bug",
+   "name": "Dead bug",
+   "datasetId": "Dead_Bug",
+   "primaryMuscles": [
+    "abdominals"
+   ],
+   "secondaryMuscles": [],
+   "equipment": "body only",
+   "category": "strength",
+   "instructions": [
+    "Begin lying on your back with your hands extended above you toward the ceiling.",
+    "Bring your feet, knees, and hips up to 90 degrees.",
+    "Exhale hard to bring your ribcage down and flatten your back onto the floor, rotating your pelvis up and squeezing your glutes. Hold this position throughout the movement. This will be your starting position.",
+    "Initiate the exercise by extending one leg, straightening the knee and hip to bring the leg just above the ground.",
+    "Maintain the position of your lumbar and pelvis as you perform the movement, as your back is going to want to arch.",
+    "Stay tight and return the working leg to the starting position.",
+    "Repeat on the opposite side, alternating until the set is complete."
+   ],
+   "images": [
+    "Dead_Bug/0.jpg",
+    "Dead_Bug/1.jpg"
+   ],
+   "incrementKg": 2.5,
+   "isBodyweight": true,
+   "isUnilateral": false
   }
  ],
  "plan": {
@@ -4749,5 +5172,369 @@
     "message": "Deload and review the block."
    }
   ]
- }
+ },
+ "workouts": [
+  {
+   "key": "home_full",
+   "name": "Home: full body",
+   "exercises": [
+    {
+     "exercise": "bw_squat",
+     "sets": 3,
+     "repMin": 15,
+     "repMax": 25,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "push_up",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Too hard? Swap to incline push-ups on a sofa or table",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "bw_lunge",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "superman",
+     "sets": 3,
+     "repMin": 12,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Hold 2 s at the top",
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "single_leg_glute_bridge",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg",
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "dead_bug",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 16,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 45,
+     "restMaxSec": 60
+    }
+   ]
+  },
+  {
+   "key": "home_upper",
+   "name": "Home: upper body and core",
+   "exercises": [
+    {
+     "exercise": "push_up",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "chair_dips",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Use a sturdy chair against a wall",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "decline_push_up",
+     "sets": 3,
+     "repMin": 6,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Feet on a chair or sofa",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "superman",
+     "sets": 3,
+     "repMin": 12,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Hold 2 s at the top",
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "close_push_up",
+     "sets": 2,
+     "repMin": 6,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "reverse_crunch",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "bicycle_crunch",
+     "sets": 3,
+     "repMin": 16,
+     "repMax": 30,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 45,
+     "restMaxSec": 60
+    }
+   ]
+  },
+  {
+   "key": "home_legs",
+   "name": "Home: legs and glutes",
+   "exercises": [
+    {
+     "exercise": "jump_squat",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "bw_lunge",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "bw_step_up",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg, on a sturdy chair or step",
+     "restMinSec": 60,
+     "restMaxSec": 90
+    },
+    {
+     "exercise": "single_leg_glute_bridge",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg",
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "bw_glute_kickback",
+     "sets": 3,
+     "repMin": 12,
+     "repMax": 20,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": "Reps per leg",
+     "restMinSec": 45,
+     "restMaxSec": 60
+    },
+    {
+     "exercise": "bw_calf_raise",
+     "sets": 3,
+     "repMin": 15,
+     "repMax": 30,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 45,
+     "restMaxSec": 60
+    }
+   ]
+  },
+  {
+   "key": "gym_full",
+   "name": "Gym: full body",
+   "exercises": [
+    {
+     "exercise": "leg_press",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 120,
+     "restMaxSec": 180
+    },
+    {
+     "exercise": "machine_chest_press",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 120,
+     "restMaxSec": 180
+    },
+    {
+     "exercise": "seated_cable_row",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 90,
+     "restMaxSec": 120
+    },
+    {
+     "exercise": "rdl",
+     "sets": 3,
+     "repMin": 8,
+     "repMax": 10,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 120,
+     "restMaxSec": 180
+    },
+    {
+     "exercise": "db_shoulder_press",
+     "sets": 2,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 90,
+     "restMaxSec": 120
+    },
+    {
+     "exercise": "lat_pulldown",
+     "sets": 2,
+     "repMin": 8,
+     "repMax": 12,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 90,
+     "restMaxSec": 120
+    },
+    {
+     "exercise": "cable_crunch",
+     "sets": 3,
+     "repMin": 10,
+     "repMax": 15,
+     "rirMin": 1,
+     "rirMax": 2,
+     "alternatives": [],
+     "superset": null,
+     "note": null,
+     "restMinSec": 60,
+     "restMaxSec": 90
+    }
+   ]
+  }
+ ]
 }

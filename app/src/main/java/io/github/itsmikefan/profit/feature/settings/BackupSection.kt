@@ -26,6 +26,7 @@ import io.github.itsmikefan.profit.data.Backup
 import io.github.itsmikefan.profit.data.Onboarding
 import io.github.itsmikefan.profit.data.GameSettings
 import io.github.itsmikefan.profit.data.GameStore
+import io.github.itsmikefan.profit.data.SeedLoader
 import io.github.itsmikefan.profit.feature.game.AppIcon
 import android.content.Context
 import io.github.itsmikefan.profit.reminders.Reminders
@@ -125,6 +126,10 @@ fun BackupSection() {
 suspend fun applyBackup(context: Context, json: JSONObject, replace: Boolean) {
     Backup.summary(json, (context.applicationContext as ProFitApplication).db.openHelper.readableDatabase.version)
     Backup.import((context.applicationContext as ProFitApplication).db, json, replace)
+    // Replacing with a backup from before workouts existed also removes their list and newer exercises.
+    val db = (context.applicationContext as ProFitApplication).db
+    SeedLoader.refreshBuiltinExercises(context, db)
+    SeedLoader.seedWorkouts(context, db)
     val settings = json.optJSONObject("settings")
     withContext(Dispatchers.Main) {
         settings?.optString("theme")?.takeIf(ThemeStore::isKnown)?.let { ThemeStore.set(context, it) }

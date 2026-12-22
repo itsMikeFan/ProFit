@@ -1455,6 +1455,86 @@
    ],
    "avoidIf": [],
    "technical": false
+  },
+  "bw_squat": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "jump_squat": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bw_lunge": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bw_step_up": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bw_glute_bridge": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "single_leg_glute_bridge": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bw_glute_kickback": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bw_calf_raise": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "incline_push_up": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "decline_push_up": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "close_push_up": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "chair_dips": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "superman": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "reverse_crunch": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "bicycle_crunch": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
+  },
+  "dead_bug": {
+   "needs": [],
+   "avoidIf": [],
+   "technical": false
   }
  },
  "roles": {

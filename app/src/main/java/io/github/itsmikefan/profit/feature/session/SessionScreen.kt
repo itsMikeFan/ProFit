@@ -209,7 +209,8 @@ fun SessionScreen(sessionId: String, onFinished: () -> Unit, onExercise: (String
 }
 
 fun restGuide(minSec: Int, maxSec: Int): String =
-    if (minSec % 60 == 0 && maxSec % 60 == 0) "${minSec / 60}–${maxSec / 60} min"
+    if (minSec == maxSec) "${Workout.formatKg(Math.round(minSec / 0.6) / 100.0)} min"
+    else if (minSec % 60 == 0 && maxSec % 60 == 0) "${minSec / 60}–${maxSec / 60} min"
     else "${Workout.formatKg(minSec / 60.0)}–${Workout.formatKg(maxSec / 60.0)} min"
 
 @Composable
@@ -303,7 +304,7 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                ui.suggestion?.let { sg -> if (p != null) SuggestionText(sg, p.repMin, p.repMax, p.rirMin, p.rirMax) }
+                ui.suggestion?.let { sg -> if (p != null) SuggestionText(sg, ex.isBodyweight, p.repMin, p.repMax, p.rirMin, p.rirMax) }
                 var previous: SetValues? = null
                 for (i in 0 until rows) {
                     val set = c.sets.getOrNull(i)
@@ -333,7 +334,8 @@ private fun ExerciseCard(
         }
     }
     if (swapping) {
-        SwapDialog(
+        ExercisePicker(
+            title = stringResource(R.string.swap_title, ex.name),
             current = ex,
             suggested = p?.let { listOf(it.exerciseId) + it.alternatives }.orEmpty(),
             exercises = exercises,
@@ -344,10 +346,14 @@ private fun ExerciseCard(
     }
 }
 
-/** Pick any exercise to do instead: the plan's alternatives first, then ones for the same muscles. Or make a new one. */
+/**
+ * Pick any exercise, or make a new one. With [current] it is a swap: the plan's alternatives come first, then
+ * exercises for the same muscles. The workout editor uses it without one.
+ */
 @Composable
-private fun SwapDialog(
-    current: Exercise,
+internal fun ExercisePicker(
+    title: String,
+    current: Exercise?,
     suggested: List<String>,
     exercises: List<Exercise>,
     canSaveToPlan: Boolean,
@@ -357,15 +363,16 @@ private fun SwapDialog(
     var query by remember { mutableStateOf("") }
     var alsoInPlan by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
-    val shown = remember(query, exercises) {
+    var bodyweightOnly by remember { mutableStateOf(false) }
+    val shown = remember(query, exercises, bodyweightOnly) {
         val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val mainMuscle = current.primaryMuscles.firstOrNull()
-        exercises.filter { e -> e.id != current.id && words.all { w -> e.searchText().contains(w) } }
+        val mainMuscle = current?.primaryMuscles?.firstOrNull()
+        exercises.filter { e -> e.id != current?.id && (!bodyweightOnly || e.isBodyweight) && words.all { w -> e.searchText().contains(w) } }
             .sortedBy { e ->
                 val i = suggested.indexOf(e.id)
                 when {
                     i >= 0 -> i
-                    e.primaryMuscles.firstOrNull() == mainMuscle -> suggested.size
+                    mainMuscle != null && e.primaryMuscles.firstOrNull() == mainMuscle -> suggested.size
                     else -> suggested.size + 1
                 }
             } // stable: name order kept within each group
@@ -373,7 +380,7 @@ private fun SwapDialog(
     if (creating) {
         NewExerciseDialog(
             initialName = query.trim().replaceFirstChar { it.uppercase() },
-            initialMuscle = current.primaryMuscles.firstOrNull(),
+            initialMuscle = current?.primaryMuscles?.firstOrNull(),
             onDismiss = { creating = false },
             onCreate = { onPick(it, alsoInPlan) },
         )
@@ -381,7 +388,7 @@ private fun SwapDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.swap_title, current.name)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -392,6 +399,7 @@ private fun SwapDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                FilterChip(bodyweightOnly, onClick = { bodyweightOnly = !bodyweightOnly }, label = { Text(stringResource(R.string.bodyweight_only)) })
                 if (canSaveToPlan) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { alsoInPlan = !alsoInPlan }) {
                         Checkbox(checked = alsoInPlan, onCheckedChange = { alsoInPlan = it })
@@ -487,10 +495,14 @@ private fun NewExerciseDialog(initialName: String, initialMuscle: String?, onDis
 }
 
 @Composable
-private fun SuggestionText(s: Suggestion, repMin: Int, repMax: Int, rirMin: Int, rirMax: Int) {
+private fun SuggestionText(s: Suggestion, bodyweight: Boolean, repMin: Int, repMax: Int, rirMin: Int, rirMax: Int) {
     val kg = s.weightKg?.let { Workout.formatKg(it) }
     val rir = if (rirMin == rirMax) "$rirMin" else "$rirMin–$rirMax"
-    val text = when (s.kind) {
+    // Nothing to weigh: a bodyweight exercise with no added weight only gets reps.
+    val repsOnly = bodyweight && (s.weightKg ?: 0.0) == 0.0
+    val text = if (repsOnly && s.kind == Suggestion.Kind.NoHistory) stringResource(R.string.suggest_reps_first, repMin, repMax, rir)
+    else if (repsOnly && s.kind == Suggestion.Kind.Beat) stringResource(R.string.suggest_reps_beat, s.repsToBeat.joinToString(", "))
+    else when (s.kind) {
         Suggestion.Kind.NoHistory -> stringResource(R.string.suggest_find_weight, repMin, rir)
         Suggestion.Kind.Increase -> stringResource(R.string.suggest_increase, repMax, kg.orEmpty(), repMin)
         Suggestion.Kind.Beat -> stringResource(R.string.suggest_beat, kg.orEmpty(), s.repsToBeat.joinToString(", "))

@@ -155,24 +155,7 @@ object SeedLoader {
         p.getJSONArray("days").objects().forEachIndexed { i, d ->
             val day = PlanDay(id = "${plan.id}:day$i", planId = plan.id, name = d.getString("name"), position = i, weekday = d.getInt("weekday"))
             days += day
-            d.getJSONArray("exercises").objects().forEachIndexed { j, x ->
-                planned += PlannedExercise(
-                    id = "${day.id}:$j",
-                    dayId = day.id,
-                    exerciseId = builtinId(x.getString("exercise")),
-                    position = j,
-                    sets = x.getInt("sets"),
-                    repMin = x.getInt("repMin"),
-                    repMax = x.getInt("repMax"),
-                    rirMin = x.getInt("rirMin"),
-                    rirMax = x.getInt("rirMax"),
-                    restMinSec = x.getInt("restMinSec"),
-                    restMaxSec = x.getInt("restMaxSec"),
-                    supersetGroup = x.optStringOrNull("superset"),
-                    alternatives = x.getJSONArray("alternatives").strings().map(::builtinId),
-                    note = x.optStringOrNull("note"),
-                )
-            }
+            planned += plannedExercises(day.id, d)
         }
         val rules = p.getJSONArray("weekRules").objects().mapIndexed { i, r ->
             WeekRule(
@@ -195,6 +178,51 @@ object SeedLoader {
             dao.insertWeekRules(rules)
         }
     }
+
+    /** The ready-made home and full body workouts, once. After that they are the user's to edit or delete. */
+    suspend fun seedWorkouts(context: Context, db: ProFitDatabase) {
+        val dao = db.training()
+        if (dao.workoutsSeeded() > 0) return
+        val (days, slots) = workouts(JSONObject(context.assets.open("seed/program.json").bufferedReader().use { it.readText() }))
+        db.withTransaction {
+            dao.insertPlan(
+                Plan(
+                    id = WORKOUTS_PLAN_ID, name = "Workouts", weeks = 0, startDate = LocalDate.of(2000, 1, 1),
+                    isActive = false, isBuiltin = true, sourcePlanId = null, warmupNote = null,
+                )
+            )
+            dao.insertDays(days)
+            dao.insertPlannedExercises(slots)
+        }
+    }
+
+    internal fun workouts(root: JSONObject): Pair<List<PlanDay>, List<PlannedExercise>> {
+        val seed = root.getJSONArray("workouts").objects()
+        val days = seed.mapIndexed { i, w ->
+            PlanDay(id = "$WORKOUTS_PLAN_ID:${w.getString("key")}", planId = WORKOUTS_PLAN_ID, name = w.getString("name"), position = i, weekday = 0)
+        }
+        return days to seed.zip(days).flatMap { (w, day) -> plannedExercises(day.id, w) }
+    }
+
+    private fun plannedExercises(dayId: String, day: JSONObject): List<PlannedExercise> =
+        day.getJSONArray("exercises").objects().mapIndexed { j, x ->
+            PlannedExercise(
+                id = "$dayId:$j",
+                dayId = dayId,
+                exerciseId = builtinId(x.getString("exercise")),
+                position = j,
+                sets = x.getInt("sets"),
+                repMin = x.getInt("repMin"),
+                repMax = x.getInt("repMax"),
+                rirMin = x.getInt("rirMin"),
+                rirMax = x.getInt("rirMax"),
+                restMinSec = x.getInt("restMinSec"),
+                restMaxSec = x.getInt("restMaxSec"),
+                supersetGroup = x.optStringOrNull("superset"),
+                alternatives = x.getJSONArray("alternatives").strings().map(::builtinId),
+                note = x.optStringOrNull("note"),
+            )
+        }
 
     /** Starter foods and the default daily target (assets/seed/foods.json). */
     suspend fun seedFoodIfEmpty(context: Context, db: ProFitDatabase) {

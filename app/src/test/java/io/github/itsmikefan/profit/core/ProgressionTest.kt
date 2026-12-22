@@ -61,4 +61,11 @@ class ProgressionTest {
         assertFalse(Progression.stalled(listOf(bw(6, 5), bw(5, 5), bw(5, 4), bw(4, 4))))
         assertTrue(Progression.stalled(listOf(bw(4, 3), bw(4, 4), bw(4, 4), bw(4, 4))))
     }
+
+    @Test fun homeBodyweightAsksForRepsUntilWeightIsAdded() {
+        val r = Progression.suggest(listOf(s(0.0 to 20, 0.0 to 20)), 20, 2.5, null, canAddWeight = false)
+        assertEquals(Suggestion.Kind.Beat, r.kind)
+        assertEquals(listOf(20, 20), r.repsToBeat)
+        assertEquals(12.5, Progression.suggest(listOf(s(10.0 to 20)), 20, 2.5, null, canAddWeight = false).weightKg!!, 0.0)
+    }
 }

@@ -23,6 +23,7 @@ class ProFitApplication : Application() {
             // Before any seeding: an install with a plan or a workout never sees the first-run quiz.
             Onboarding.resolve(this@ProFitApplication, db)
             SeedLoader.refreshBuiltinExercises(this@ProFitApplication, db)
+            SeedLoader.seedWorkouts(this@ProFitApplication, db)
             SeedLoader.upgradeBuiltinPlan(this@ProFitApplication, db)
             SeedLoader.mergeLoadingVariants(db)
             SeedLoader.seedFoodIfEmpty(this@ProFitApplication, db)

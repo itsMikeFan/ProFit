@@ -175,6 +175,23 @@ EX += [
  # Home-gym gaps for the quiz's dumbbells-only preset
  ("nordic_curl","Nordic curl","Natural_Glute_Ham_Raise",2.5,1,0),
  ("db_calf_raise","Standing dumbbell calf raise","Standing_Dumbbell_Calf_Raise",2,0,0),
+ # At home, no equipment (a chair or sofa at most)
+ ("bw_squat","Bodyweight squat","Bodyweight_Squat",2.5,1,0),
+ ("jump_squat","Jump squat","Freehand_Jump_Squat",2.5,1,0),
+ ("bw_lunge","Bodyweight lunge","Bodyweight_Walking_Lunge",2.5,1,1),
+ ("bw_step_up","Chair step-up","Step-up_with_Knee_Raise",2.5,1,1),
+ ("bw_glute_bridge","Bodyweight glute bridge","Butt_Lift_Bridge",2.5,1,0),
+ ("single_leg_glute_bridge","Single-leg glute bridge","Single_Leg_Glute_Bridge",2.5,1,1),
+ ("bw_glute_kickback","Kneeling glute kickback","Glute_Kickback",2.5,1,1),
+ ("bw_calf_raise","Bodyweight calf raise",None,2.5,1,0),
+ ("incline_push_up","Incline push-up","Incline_Push-Up",2.5,1,0),
+ ("decline_push_up","Feet-elevated push-up","Push-Ups_With_Feet_Elevated",2.5,1,0),
+ ("close_push_up","Close-grip push-up","Push-Ups_-_Close_Triceps_Position",2.5,1,0),
+ ("chair_dips","Chair dips","Bench_Dips",2.5,1,0),
+ ("superman","Superman","Superman",2.5,1,0),
+ ("reverse_crunch","Reverse crunch","Reverse_Crunch",2.5,1,0),
+ ("bicycle_crunch","Bicycle crunch","Air_Bike",2.5,1,0),
+ ("dead_bug","Dead bug","Dead_Bug",2.5,1,0),
 ]
 # The dataset tags a few of these with an odd main muscle.
 MUSCLE_FIX = {"Cable_Hip_Adduction": ["adductors"], "Trap_Bar_Deadlift": ["glutes", "quadriceps"]}
@@ -243,6 +260,10 @@ CUSTOM.update({
         "Rotate your torso to one side against the resistance using your obliques, keeping your hips still.",
         "Return slowly to the middle. Do all reps to one side, then set the machine for the other side."),
 })
+CUSTOM["bw_calf_raise"] = dict(machine(["calves"], [], "Standing_Dumbbell_Calf_Raise",
+    "Stand with the balls of your feet on a step or the floor, and rest a hand on a wall for balance.",
+    "Rise onto your toes as high as you can and pause for a second at the top.",
+    "Lower slowly until your heels are below the step, or touch the floor. Do one leg at a time once it gets easy."), equipment="body only")
 exercises = []
 for key, name, did, inc, bw, uni in EX:
     src = data[did] if did else CUSTOM[key]
@@ -286,7 +307,27 @@ plan = {"key": "upper_lower_12", "name": "Upper/Lower 12-week", "weeks": 12,
     {"weekFrom":8,"weekTo":11,"type":"addVolume","setFactor":1.0,"rirOverride":None,"message":"Add 1 set to 2–3 lagging muscles?"},
     {"weekFrom":12,"weekTo":12,"type":"deload","setFactor":0.5,"rirOverride":"3–4","message":"Deload and review the block."},
   ]}
-json.dump({"exercises": exercises, "plan": plan}, open(sys.argv[2], "w"), indent=1, ensure_ascii=False)
+# Ready-made workouts to start any day, outside the weekly plan (SeedLoader.seedWorkouts). Users can edit or delete them.
+def wk(key, sets, reps, rest, note=None):
+    return dict(ex(key, sets, reps, (1, 2), note=note), restMinSec=rest[0], restMaxSec=rest[1])
+workouts = [
+ {"key": "home_full", "name": "Home: full body", "exercises": [
+   wk("bw_squat",3,(15,25),(60,90)), wk("push_up",3,(8,20),(60,90), note="Too hard? Swap to incline push-ups on a sofa or table"),
+   wk("bw_lunge",3,(10,15),(60,90), note="Reps per leg"), wk("superman",3,(12,20),(45,60), note="Hold 2 s at the top"),
+   wk("single_leg_glute_bridge",3,(10,15),(45,60), note="Reps per leg"), wk("dead_bug",3,(10,16),(45,60))]},
+ {"key": "home_upper", "name": "Home: upper body and core", "exercises": [
+   wk("push_up",3,(8,20),(60,90)), wk("chair_dips",3,(8,15),(60,90), note="Use a sturdy chair against a wall"),
+   wk("decline_push_up",3,(6,15),(60,90), note="Feet on a chair or sofa"), wk("superman",3,(12,20),(45,60), note="Hold 2 s at the top"),
+   wk("close_push_up",2,(6,15),(60,90)), wk("reverse_crunch",3,(10,20),(45,60)), wk("bicycle_crunch",3,(16,30),(45,60))]},
+ {"key": "home_legs", "name": "Home: legs and glutes", "exercises": [
+   wk("jump_squat",3,(8,12),(60,90)), wk("bw_lunge",3,(10,20),(60,90), note="Reps per leg"),
+   wk("bw_step_up",3,(10,15),(60,90), note="Reps per leg, on a sturdy chair or step"), wk("single_leg_glute_bridge",3,(10,20),(45,60), note="Reps per leg"),
+   wk("bw_glute_kickback",3,(12,20),(45,60), note="Reps per leg"), wk("bw_calf_raise",3,(15,30),(45,60))]},
+ {"key": "gym_full", "name": "Gym: full body", "exercises": [
+   wk("leg_press",3,(8,12),(120,180)), wk("machine_chest_press",3,(8,12),(120,180)), wk("seated_cable_row",3,(8,12),(90,120)),
+   wk("rdl",3,(8,10),(120,180)), wk("db_shoulder_press",2,(8,12),(90,120)), wk("lat_pulldown",2,(8,12),(90,120)), wk("cable_crunch",3,(10,15),(60,90))]},
+]
+json.dump({"exercises": exercises, "plan": plan, "workouts": workouts}, open(sys.argv[2], "w"), indent=1, ensure_ascii=False)
 
 # ---- Templates for the onboarding quiz (seed/templates.json, next to program.json).
 # A slot names a movement pattern; the app fills it with the first candidate the person's equipment

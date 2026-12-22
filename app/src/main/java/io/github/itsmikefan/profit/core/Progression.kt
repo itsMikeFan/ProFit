@@ -19,15 +19,16 @@ object Progression {
     /**
      * @param history newest first, deload sessions already removed.
      * @param weekType the current week's rule type: "learn", "normal", "deload" or "addVolume".
+     * @param canAddWeight false for a bodyweight exercise done at home: until some weight is logged, more reps are the only way up.
      */
-    fun suggest(history: List<PastSession>, repMax: Int, incrementKg: Double, weekType: String?): Suggestion {
+    fun suggest(history: List<PastSession>, repMax: Int, incrementKg: Double, weekType: String?, canAddWeight: Boolean = true): Suggestion {
         val last = history.firstOrNull { it.sets.isNotEmpty() } ?: return Suggestion(null, Suggestion.Kind.NoHistory)
         val top = last.sets.maxOf { it.weightKg }
         val atTop = last.sets.filter { it.weightKg == top }
         return when {
             weekType == "deload" -> Suggestion(top, Suggestion.Kind.Deload)
             weekType == "learn" -> Suggestion(top, Suggestion.Kind.Learn, atTop.map { it.reps })
-            last.sets.all { it.reps >= repMax } ->
+            last.sets.all { it.reps >= repMax } && (canAddWeight || top > 0) ->
                 Suggestion(Workout.step(top, incrementKg, 1), Suggestion.Kind.Increase, stalled = stalled(history))
             else -> Suggestion(top, Suggestion.Kind.Beat, atTop.map { it.reps }, stalled(history))
         }
