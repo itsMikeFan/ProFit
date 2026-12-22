@@ -7,16 +7,18 @@ class SessionRepository(private val db: ProFitDatabase) {
     private val dao = db.sessions()
 
     /**
-     * Opens today's session for a planned day. One session per date: if one exists (for example made by
-     * logging a set from elsewhere) the day's exercises are added to it instead of making a second one.
+     * Opens today's session for a plan day or a workout ([week] null). A session made by logging a set from elsewhere,
+     * or an earlier start of the same day, is continued; a different workout on the same date gets its own session.
      */
-    suspend fun startPlanned(plan: Plan, day: DayWithExercises, week: Int, date: LocalDate): String =
+    suspend fun startPlanned(day: DayWithExercises, week: Int?, date: LocalDate): String =
         db.withTransaction {
-            val existing = dao.latestOn(date)
-            val session = existing ?: WorkoutSession(date = date, planId = plan.id, dayId = day.day.id, weekNumber = week)
-                .also { dao.insertSession(it) }
+            val latest = dao.latestOn(date)
+            val existing = latest?.takeIf { it.dayId == null || it.dayId == day.day.id }
+            val session = existing
+                ?: WorkoutSession(date = date, sequence = (latest?.sequence ?: 0) + 1, planId = day.day.planId, dayId = day.day.id, weekNumber = week)
+                    .also { dao.insertSession(it) }
             if (existing != null && existing.dayId == null) {
-                dao.updateSession(existing.copy(planId = plan.id, dayId = day.day.id, weekNumber = week, updatedAt = now()))
+                dao.updateSession(existing.copy(planId = day.day.planId, dayId = day.day.id, weekNumber = week, updatedAt = now()))
             }
             val cards = dao.sessionExercises(session.id)
             val have = cards.mapNotNull { it.plannedExerciseId }.toSet() + cards.map { it.exerciseId }
@@ -83,6 +85,17 @@ class SessionRepository(private val db: ProFitDatabase) {
             )
         }
     }
+
+    /** Saves a workout of the user's own list; exercises made in the picker are saved with it. Kept slots keep their ids, so past sessions keep their targets. */
+    suspend fun saveWorkout(day: PlanDay, slots: List<PlannedExercise>, exercises: List<Exercise>) = db.withTransaction {
+        val training = db.training()
+        training.insertExercisesIfMissing(exercises)
+        training.upsertDay(day)
+        training.deletePlannedExcept(day.id, slots.map { it.id })
+        training.upsertPlannedExercises(slots)
+    }
+
+    suspend fun deleteWorkout(dayId: String) = db.training().hideDay(dayId, now())
 
     suspend fun setLoading(card: SessionExercise, loading: String) = dao.updateSessionExercise(card.copy(loading = loading, updatedAt = now()))
 

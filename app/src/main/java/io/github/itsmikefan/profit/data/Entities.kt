@@ -32,6 +32,12 @@ data class Exercise(
     val updatedAt: Long = createdAt,
 )
 
+/**
+ * The plan row whose days are the "any day" workouts (home, full body, the user's own). It is never active and is
+ * left out of plan lists, so workouts reuse the plan tables, history and backup without a schema change.
+ */
+const val WORKOUTS_PLAN_ID = "builtin:workouts"
+
 @Entity
 data class Plan(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
@@ -54,12 +60,15 @@ data class PlanDay(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val planId: String,
     val name: String,
+    /** [HIDDEN] for a deleted workout, which stays so past sessions keep its name and targets. */
     val position: Int,
-    /** ISO day of week, 1 = Monday. */
+    /** ISO day of week, 1 = Monday; 0 for a workout of [WORKOUTS_PLAN_ID], which has no fixed day. */
     val weekday: Int,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
-)
+) {
+    companion object { const val HIDDEN = -1 }
+}
 
 @Entity(
     foreignKeys = [

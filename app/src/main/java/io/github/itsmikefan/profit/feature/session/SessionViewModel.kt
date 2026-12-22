@@ -16,6 +16,7 @@ import io.github.itsmikefan.profit.data.Exercise
 import io.github.itsmikefan.profit.data.MachineLoading
 import io.github.itsmikefan.profit.data.SessionCard
 import io.github.itsmikefan.profit.data.SetEntry
+import io.github.itsmikefan.profit.data.WORKOUTS_PLAN_ID
 import io.github.itsmikefan.profit.data.WeekRule
 import io.github.itsmikefan.profit.data.forWeek
 import io.github.itsmikefan.profit.data.targetsFor
@@ -101,7 +102,7 @@ class SessionViewModel(private val app: Application, private val sessionId: Stri
                     val targets = c.planned?.let { it.targetsFor(exerciseById(it.exerciseId), c.exercise) }
                     val planned = targets?.let { p -> rule?.let { Program.setsForWeek(p.sets, it.setFactor) } ?: p.sets } ?: 0
                     val suggestion = targets?.let { p ->
-                        Progression.suggest(history(c.exercise.id, loading, session, r), p.repMax, c.exercise.incrementKg, rule?.type)
+                        Progression.suggest(history(c.exercise.id, loading, session, r), p.repMax, c.exercise.incrementKg, rule?.type, canAddWeight = !(c.exercise.isBodyweight && session.planId == WORKOUTS_PLAN_ID))
                     }
                     val lastBw = last.firstOrNull()?.takeIf { c.exercise.isBodyweight }?.let { Body.weightOn(weighIns, it.date) }
                     CardUi(c.copy(sets = c.sets.sortedBy { it.setIndex }, planned = targets), last, planned, suggestion, loading, lastBw)

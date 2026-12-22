@@ -45,12 +45,12 @@ import io.github.itsmikefan.profit.feature.game.StreakStrip
 import io.github.itsmikefan.profit.feature.train.DayCard
 import io.github.itsmikefan.profit.feature.train.Loading
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
+import io.github.itsmikefan.profit.feature.train.WorkoutsButton
 import io.github.itsmikefan.profit.feature.train.weekdayName
 
 @Composable
-fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) -> Unit, onExercise: (String) -> Unit, onProfile: () -> Unit) {
+fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) -> Unit, onWorkouts: () -> Unit, onExercise: (String) -> Unit, onProfile: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val todaySession by vm.todaySession.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val s = state ?: return Loading()
     Column(
@@ -59,13 +59,22 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
     ) {
         StreakStrip(game, onProfile)
         WeightCard()
+        s.todayWorkout?.let { (session, workout) ->
+            WorkoutCard(workout.day.name, session.finishedAt != null) { onOpenSession(session.id) }
+            // One workout at a time: the plan comes back once this one is finished or deleted.
+            if (session.finishedAt == null) {
+                DayCard(workout, null, s, onExercise)
+                return@Column
+            }
+        }
         val next = s.next
         if (next == null) {
             Text(stringResource(R.string.no_workout_scheduled), style = MaterialTheme.typography.titleMedium)
+            WorkoutsButton(onWorkouts)
             return@Column
         }
         val (nextDay, nextDate) = next
-        val current = todaySession
+        val current = s.todayPlanned
         val catchUp: @Composable () -> Unit = {
             if (current == null && s.missed.isNotEmpty()) {
                 MissedCard(s.missed.map { (d, date) -> d.day.name to weekdayName(date.dayOfWeek.value) }) { i ->
@@ -76,6 +85,7 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
         if (nextDate != s.today && current == null) {
             catchUp()
             RestDayCard(nextDay.day.name, weekdayName(nextDate.dayOfWeek.value)) { scope.launch { onOpenSession(vm.start(s, nextDay)) } }
+            WorkoutsButton(onWorkouts)
             DayCard(nextDay, s.ruleFor(s.weekOf(nextDate)), s, onExercise)
             return@Column
         }
@@ -122,15 +132,33 @@ fun TodayScreen(vm: PlanViewModel, game: GameViewModel, onOpenSession: (String) 
                         onClick = { onOpenSession(current.id) },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) { Text(stringResource(R.string.resume_workout)) }
-                    else -> OutlinedButton(onClick = { onOpenSession(current.id) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = LocalPalette.current.confirmed, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.workout_done_today), Modifier.padding(start = 8.dp))
-                    }
+                    else -> DoneButton { onOpenSession(current.id) }
                 }
             }
         }
+        WorkoutsButton(onWorkouts)
         catchUp()
         DayCard(day, rule, s, onExercise)
+    }
+}
+
+/** Today's workout from outside the plan (home, full body or the user's own): resume it, or look back at it. */
+@Composable
+private fun WorkoutCard(name: String, finished: Boolean, onOpen: () -> Unit) {
+    ProFitCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(name, style = MaterialTheme.typography.headlineSmall)
+            if (finished) DoneButton(onOpen)
+            else Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.resume_workout)) }
+        }
+    }
+}
+
+@Composable
+private fun DoneButton(onOpen: () -> Unit) {
+    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Icon(Icons.Rounded.CheckCircle, null, tint = LocalPalette.current.confirmed, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.workout_done_today), Modifier.padding(start = 8.dp))
     }
 }
 

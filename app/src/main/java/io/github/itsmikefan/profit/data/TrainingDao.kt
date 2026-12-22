@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 data class PlannedExerciseWithExercise(
@@ -22,11 +23,27 @@ data class DayWithExercises(
 
 @Dao
 interface TrainingDao {
-    @Query("SELECT COUNT(*) FROM `Plan`")
+    /** Training plans only; [WORKOUTS_PLAN_ID] is not one. */
+    @Query("SELECT COUNT(*) FROM `Plan` WHERE id != '$WORKOUTS_PLAN_ID'")
     suspend fun planCount(): Int
 
-    @Query("SELECT * FROM `Plan` ORDER BY createdAt DESC")
+    @Query("SELECT * FROM `Plan` WHERE id != '$WORKOUTS_PLAN_ID' ORDER BY createdAt DESC")
     fun plans(): Flow<List<Plan>>
+
+    @Query("SELECT COUNT(*) FROM `Plan` WHERE id = '$WORKOUTS_PLAN_ID'")
+    suspend fun workoutsSeeded(): Int
+
+    @Upsert
+    suspend fun upsertDay(day: PlanDay)
+
+    @Upsert
+    suspend fun upsertPlannedExercises(items: List<PlannedExercise>)
+
+    @Query("DELETE FROM PlannedExercise WHERE dayId = :dayId AND id NOT IN (:keep)")
+    suspend fun deletePlannedExcept(dayId: String, keep: List<String>)
+
+    @Query("UPDATE PlanDay SET position = ${PlanDay.HIDDEN}, updatedAt = :now WHERE id = :id")
+    suspend fun hideDay(id: String, now: Long)
 
     /** Makes [id] the only active plan. */
     @Query("UPDATE `Plan` SET isActive = (id = :id)")

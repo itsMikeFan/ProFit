@@ -67,4 +67,13 @@ class WorkoutTest {
         assertEquals("BW × 3", Workout.formatSet(0.0, 3, bodyweight = true, bodyweightKg = null))
         assertEquals(83.45, Workout.load(5.0, 78.45), 0.0)
     }
+
+    @Test fun parseTargetsRejectsNonsense() {
+        assertEquals(SlotTargets(3, 8, 12, 90), Workout.parseTargets("3", "8", " 12 ", "90"))
+        assertEquals(SlotTargets(3, 10, 10, 0), Workout.parseTargets("3", "10", "10", "0"))
+        assertNull(Workout.parseTargets("0", "8", "12", "90"))
+        assertNull(Workout.parseTargets("3", "12", "8", "90"))
+        assertNull(Workout.parseTargets("3", "8", "", "90"))
+        assertNull(Workout.parseTargets("3", "8", "12", "1.5"))
+    }
 }

@@ -33,4 +33,20 @@ class SeedLoaderTest {
         assertEquals(emptyList<PlannedExercise>(), SeedLoader.upgradePlanned(out, ups, now = 100))
         assertEquals(emptyList<PlannedExercise>(), SeedLoader.upgradePlanned(listOf(row(leg.plannedId, leg.from, updated = 5)), ups, now = 100))
     }
+
+    @Test fun readyMadeWorkoutsUseRealExercisesAndHomeOnesNeedNoEquipment() {
+        val exercises = seed.getJSONArray("exercises").let { a -> List(a.length()) { a.getJSONObject(it) } }.associateBy { "builtin:" + it.getString("key") }
+        val (days, slots) = SeedLoader.workouts(seed)
+        assertEquals(4, days.size)
+        days.forEach { d ->
+            assertEquals(WORKOUTS_PLAN_ID, d.planId)
+            val mine = slots.filter { it.dayId == d.id }
+            assertTrue(d.name, mine.size >= 6)
+            mine.forEach { p ->
+                val e = exercises.getValue(p.exerciseId)
+                if (d.name.startsWith("Home")) assertTrue("${p.exerciseId} in ${d.name}", e.getBoolean("isBodyweight") && e.getString("equipment") == "body only")
+            }
+        }
+        assertEquals(slots.size, slots.map { it.id }.toSet().size)
+    }
 }

@@ -72,6 +72,8 @@ import io.github.itsmikefan.profit.feature.session.SessionScreen
 import io.github.itsmikefan.profit.feature.today.TodayScreen
 import io.github.itsmikefan.profit.feature.train.PlanViewModel
 import io.github.itsmikefan.profit.feature.train.TrainScreen
+import io.github.itsmikefan.profit.feature.train.WorkoutEditScreen
+import io.github.itsmikefan.profit.feature.train.WorkoutsScreen
 import io.github.itsmikefan.profit.update.UpdateDialog
 import io.github.itsmikefan.profit.update.UpdateSettingsSection
 import io.github.itsmikefan.profit.update.UpdateViewModel
@@ -94,6 +96,8 @@ private const val RECIPES = "recipes"
 private const val RECIPE = "recipe/{id}"
 private const val NEW_PLAN = "plan/new"
 private const val PROFILE = "profile"
+private const val WORKOUTS = "workouts"
+private const val WORKOUT = "workout/{id}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,6 +139,8 @@ fun ProFitApp(open: String? = null) {
                     SCAN -> R.string.scan_barcode
                     NEW_PLAN -> R.string.new_plan_from_quiz
                     PROFILE -> R.string.game_profile
+                    WORKOUTS -> R.string.workouts
+                    WORKOUT -> R.string.edit_workout
                     else -> R.string.settings
                 })) },
                 navigationIcon = {
@@ -178,9 +184,19 @@ fun ProFitApp(open: String? = null) {
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.padding(padding)) {
             val openExercise: (String) -> Unit = { id -> nav.navigate("exercise/$id") }
             val openSession: (String) -> Unit = { id -> nav.navigate("session/$id") }
+            val openWorkouts = { nav.navigate(WORKOUTS) }
             val openProfile = { nav.navigate(PROFILE) }
-            composable(Tab.Today.route) { TodayScreen(plan, game, openSession, openExercise, openProfile) }
-            composable(Tab.Train.route) { TrainScreen(plan, openExercise) }
+            composable(Tab.Today.route) { TodayScreen(plan, game, openSession, openWorkouts, openExercise, openProfile) }
+            composable(Tab.Train.route) { TrainScreen(plan, openWorkouts, openExercise) }
+            composable(WORKOUTS) {
+                // Finishing the workout goes back to where the list was opened from.
+                WorkoutsScreen(plan, onEdit = { id -> nav.navigate("workout/${id ?: "new"}") }) { id ->
+                    nav.navigate("session/$id") { popUpTo(WORKOUTS) { inclusive = true } }
+                }
+            }
+            composable(WORKOUT) { entry ->
+                WorkoutEditScreen(plan, entry.arguments?.getString("id")?.takeIf { it != "new" }) { nav.popBackStack() }
+            }
             composable(Tab.Eat.route) { EatScreen(eat, onAdd = { slot -> nav.navigate("eat/add/$slot") }, onFoods = { nav.navigate(FOODS) }, onRecipes = { nav.navigate(RECIPES) }) }
             composable(RECIPES) { RecipesScreen(eat) { id -> nav.navigate("recipe/${id ?: "new"}") } }
             composable(RECIPE) { entry ->

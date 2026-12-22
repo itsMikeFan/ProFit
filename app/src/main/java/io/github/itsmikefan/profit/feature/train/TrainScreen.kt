@@ -41,7 +41,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun TrainScreen(vm: PlanViewModel, onExercise: (String) -> Unit) {
+fun TrainScreen(vm: PlanViewModel, onWorkouts: () -> Unit, onExercise: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state ?: return Loading()
     LazyColumn(
@@ -58,6 +58,7 @@ fun TrainScreen(vm: PlanViewModel, onExercise: (String) -> Unit) {
             )
         }
         item { WeekStrip(s) }
+        item { WorkoutsButton(onWorkouts) }
         s.rule?.message?.let { msg -> item { Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) } }
         items(s.days, key = { it.day.id }) { day -> DayCard(day, s.rule, s, onExercise) }
     }
@@ -103,7 +104,7 @@ fun DayCard(day: DayWithExercises, rule: WeekRule?, s: PlanState, onExercise: (S
     ProFitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "${day.day.name} · ${weekdayName(day.day.weekday)}",
+                if (day.day.weekday == 0) day.day.name else "${day.day.name} · ${weekdayName(day.day.weekday)}",
                 style = MaterialTheme.typography.titleMedium,
             )
             day.exercises.forEach { PlannedRow(it, rule, s, onExercise) }
